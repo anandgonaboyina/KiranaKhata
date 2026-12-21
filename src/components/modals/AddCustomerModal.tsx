@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { CustomerSummary, Language } from '@/types';
 import { getDictionary } from '@/lib/i18n';
-import { generateClientTxId, toInputDateValue } from '@/lib/utils';
+import { formatINR, generateClientTxId, toInputDateValue } from '@/lib/utils';
 import { isValidIndianPhone, normalizeIndianPhone } from '@/lib/validators';
 import { enqueueOfflineItem } from '@/lib/offline-queue';
 import { Input } from '@/components/ui/Input';
@@ -31,18 +31,27 @@ export function AddCustomerModal({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [itemName, setItemName] = useState('');
-  const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [unitPrice, setUnitPrice] = useState('');
   const [date, setDate] = useState(toInputDateValue());
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!open) return null;
 
+  const parsedQty = quantity.trim() === '' ? 1 : Number(quantity);
+  const parsedPrice = unitPrice.trim() ? Number(unitPrice) : 0;
+  const totalAmount =
+    Number.isFinite(parsedQty) && parsedQty > 0 && Number.isFinite(parsedPrice) && parsedPrice > 0
+      ? Math.round(parsedQty * parsedPrice * 100) / 100
+      : 0;
+
   const reset = () => {
     setName('');
     setPhone('');
     setItemName('');
-    setAmount('');
+    setQuantity('1');
+    setUnitPrice('');
     setDate(toInputDateValue());
     setError('');
   };
@@ -62,15 +71,18 @@ export function AddCustomerModal({
       return;
     }
 
-    const parsedAmount = amount.trim() ? Number(amount) : 0;
-    const hasInitialItem = Boolean(itemName.trim() || amount.trim());
+    const hasInitialItem = Boolean(itemName.trim() || unitPrice.trim());
     if (hasInitialItem) {
       if (!itemName.trim()) {
-        setError('Enter an item description or leave amount blank.');
+        setError('Enter an item description or leave price blank.');
         return;
       }
-      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-        setError('Amount must be greater than 0.');
+      if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+        setError('Quantity must be greater than 0.');
+        return;
+      }
+      if (!Number.isFinite(parsedPrice) || parsedPrice <= 0 || totalAmount <= 0) {
+        setError('Price must be greater than 0.');
         return;
       }
     }
@@ -82,7 +94,9 @@ export function AddCustomerModal({
       initialItem: hasInitialItem
         ? {
             itemName: itemName.trim(),
-            amount: parsedAmount,
+            quantity: parsedQty,
+            unitPrice: parsedPrice,
+            amount: totalAmount,
             date,
             clientTxId,
           }
@@ -98,7 +112,9 @@ export function AddCustomerModal({
         customerName: cleanName,
         customerPhone: cleanPhone,
         itemName: hasInitialItem ? itemName.trim() : undefined,
-        amount: hasInitialItem ? parsedAmount : undefined,
+        quantity: hasInitialItem ? parsedQty : undefined,
+        unitPrice: hasInitialItem ? parsedPrice : undefined,
+        amount: hasInitialItem ? totalAmount : undefined,
         date,
         createdAt: new Date().toISOString(),
       });
@@ -109,7 +125,7 @@ export function AddCustomerModal({
           name: cleanName,
           phone: cleanPhone,
           photoUrl: null,
-          totalPending: hasInitialItem ? parsedAmount : 0,
+          totalPending: hasInitialItem ? totalAmount : 0,
           lastUpdatedAt: new Date().toISOString(),
           status: hasInitialItem ? 'active' : 'paid',
           deleteAt: null,
@@ -143,7 +159,6 @@ export function AddCustomerModal({
       reset();
       onClose();
     } catch {
-      // Network dropped mid-request -> queue safely offline!
       saveOfflineFallback();
     } finally {
       setLoading(false);
@@ -199,20 +214,46 @@ export function AddCustomerModal({
             />
             <div className="grid grid-cols-2 gap-3">
               <Input
-                placeholder="₹ Amount"
-                type="number"
+                label="Quantity"
+                placeholder="1"
+                type="text"
                 inputMode="decimal"
-                step="0.01"
-                min="0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                value={quantity}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (/^\d*\.?\d{0,2}$/.test(val)) setQuantity(val);
+                }}
               />
               <Input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                label="Price Each (₹)"
+                placeholder="0"
+                type="text"
+                inputMode="decimal"
+                value={unitPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (/^\d*\.?\d{0,2}$/.test(val)) setUnitPrice(val);
+                }}
               />
             </div>
+
+            {totalAmount > 0 && (
+              <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                <span className="font-semibold text-emerald-900">
+                  Total ({parsedQty} × {formatINR(parsedPrice)})
+                </span>
+                <span className="text-sm font-extrabold tabular-nums text-emerald-800">
+                  {formatINR(totalAmount)}
+                </span>
+              </div>
+            )}
+
+            <Input
+              label="Date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </div>
 
           {!isOnline && (

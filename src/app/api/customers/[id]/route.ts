@@ -50,6 +50,8 @@ export async function GET(
         clientTxId: tx.clientTxId,
         type: tx.type,
         itemName: tx.itemName,
+        quantity: tx.quantity ?? 1,
+        unitPrice: tx.unitPrice ?? undefined,
         amount: tx.amount,
         date: new Date(tx.date).toISOString(),
         weekday: tx.weekday || getWeekdayName(tx.date),

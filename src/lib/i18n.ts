@@ -113,6 +113,12 @@ export interface Dictionary {
   waBillFooter: string;
   waPaymentProof: (shopName: string, phone: string, amount: number) => string;
   waHelpMsg: (shopName: string, phone: string) => string;
+  waCustomerCheckMsg: (
+    shopName: string,
+    customerName: string,
+    phone: string,
+    amountFormatted: string
+  ) => string;
   sendSms: string;
   moreLanguages: string;
   chooseLanguage: string;
@@ -219,6 +225,8 @@ const en: Dictionary = {
     `Hi, I paid ₹${amount} for KiranaKhata monthly renewal.\nShop: ${shopName}\nPhone: ${phone}\nAttaching payment screenshot.`,
   waHelpMsg: (shopName, phone) =>
     `Hi, I need help with my KiranaKhata account.\nShop: ${shopName}\nPhone: ${phone}`,
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `Namaste ${shopName}, I am ${customerName}${phone ? ` (${phone})` : ''}. Checking my KiranaKhata balance (${amount}).`,
   sendSms: 'Send SMS',
   moreLanguages: 'More',
   chooseLanguage: 'Choose Language',
@@ -325,6 +333,8 @@ const te: Dictionary = {
     `నమస్కారం, KiranaKhata నెలవారీ రీన్యూవల్ కోసం ₹${amount} చెల్లించాను.\nదుకాణం: ${shopName}\nఫోన్: ${phone}\nస్క్రీన్‌షాట్ పంపుతున్నాను.`,
   waHelpMsg: (shopName, phone) =>
     `నమస్కారం, నా KiranaKhata ఖాతా గురించి సహాయం కావాలి.\nదుకాణం: ${shopName}\nఫోన్: ${phone}`,
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `నమస్కారం ${shopName}, నేను ${customerName}${phone ? ` (${phone})` : ''}. నా KiranaKhata బాకీ వివరాలు చూశాను (${amount}).`,
   sendSms: 'SMS పంపండి',
   moreLanguages: 'మరిన్ని',
   chooseLanguage: 'భాషను ఎంచుకోండి',
@@ -431,6 +441,8 @@ const hi: Dictionary = {
     `नमस्ते, मैंने KiranaKhata मासिक रिन्यूअल के लिए ₹${amount} का भुगतान किया है।\nदुकान: ${shopName}\nफोन: ${phone}\nस्क्रीनशॉट भेज रहा हूँ।`,
   waHelpMsg: (shopName, phone) =>
     `नमस्ते, मुझे अपने KiranaKhata खाते में मदद चाहिए।\nदुकान: ${shopName}\nफोन: ${phone}`,
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `नमस्ते ${shopName}, मैं ${customerName}${phone ? ` (${phone})` : ''} हूँ। अपना KiranaKhata बकाया देख रहा/रही हूँ (${amount})।`,
   sendSms: 'SMS भेजें',
   moreLanguages: 'और भाषाएँ',
   chooseLanguage: 'भाषा चुनें',
@@ -469,6 +481,8 @@ const ta: Dictionary = makeRegionalDict({
   waBillGreeting: (c, s) => `வணக்கம் ${c},\n*${s}* கடையின் உங்கள் நிலுவை விவரம்:`,
   waTotalPending: 'மொத்த நிலுவை',
   waBillFooter: 'நன்றி! வசதிப்படும் போது செலுத்தவும்.',
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `வணக்கம் ${shopName}, நான் ${customerName}${phone ? ` (${phone})` : ''}. எனது KiranaKhata நிலுவையை பார்க்கிறேன் (${amount}).`,
   checkBalanceLink: 'நிலுவை பார்',
 });
 
@@ -499,6 +513,8 @@ const kn: Dictionary = makeRegionalDict({
   waBillGreeting: (c, s) => `ನಮಸ್ಕಾರ ${c},\n*${s}* ಅಂಗಡಿಯ ನಿಮ್ಮ ಬಾಕಿ ವಿವರಗಳು:`,
   waTotalPending: 'ಒಟ್ಟು ಬಾಕಿ',
   waBillFooter: 'ಧನ್ಯವಾದಗಳು! ದಯವಿಟ್ಟು ಅನುಕೂಲವಾದಾಗ ಪಾವತಿಸಿ.',
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `ನಮಸ್ಕಾರ ${shopName}, ನಾನು ${customerName}${phone ? ` (${phone})` : ''}. ನನ್ನ KiranaKhata ಬಾಕಿಯನ್ನು ನೋಡುತ್ತಿದ್ದೇನೆ (${amount}).`,
   checkBalanceLink: 'ಬಾಕಿ ನೋಡಿ',
 });
 
@@ -529,6 +545,8 @@ const mr: Dictionary = makeRegionalDict({
   waBillGreeting: (c, s) => `नमस्कार ${c},\n*${s}* दुकानातील तुमचा बाकी तपशील:`,
   waTotalPending: 'एकूण बाकी',
   waBillFooter: 'धन्यवाद! कृपया सोयीनुसार पेमेंट करा.',
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `नमस्कार ${shopName}, मी ${customerName}${phone ? ` (${phone})` : ''}. माझी KiranaKhata बाकी तपासत आहे (${amount}).`,
   checkBalanceLink: 'बाकी तपासा',
 });
 
@@ -559,6 +577,8 @@ const bn: Dictionary = makeRegionalDict({
   waBillGreeting: (c, s) => `নমস্কার ${c},\n*${s}* থেকে আপনার বাকির বিবরণ:`,
   waTotalPending: 'মোট বাকি',
   waBillFooter: 'ধন্যবাদ! সুবিধা মতো পরিশোধ করুন।',
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `নমস্কার ${shopName}, আমি ${customerName}${phone ? ` (${phone})` : ''}। আমার KiranaKhata বাকি দেখছি (${amount})।`,
   checkBalanceLink: 'বাকি দেখুন',
 });
 
@@ -589,6 +609,8 @@ const gu: Dictionary = makeRegionalDict({
   waBillGreeting: (c, s) => `નમસ્તે ${c},\n*${s}* તરફથી તમારી બાકી વિગત:`,
   waTotalPending: 'કુલ બાકી',
   waBillFooter: 'આભાર! અનુકૂળતાએ ચુકવણી કરશો.',
+  waCustomerCheckMsg: (shopName, customerName, phone, amount) =>
+    `નમસ્તે ${shopName}, હું ${customerName}${phone ? ` (${phone})` : ''} છું. મારી KiranaKhata બાકી જોઈ રહ્યો/રહી છું (${amount}).`,
   checkBalanceLink: 'બાકી જુઓ',
 });
 
@@ -611,7 +633,11 @@ export function buildWhatsAppBillMessage(params: {
     .map((tx) => {
       const sign = tx.type === 'payment' ? '−' : '+';
       const dateStr = formatDateWithWeekday(tx.date, params.lang);
-      return `• ${dateStr} | ${tx.itemName}: ${sign}${formatINR(tx.amount)}`;
+      const qtyTag =
+        tx.type === 'item' && tx.quantity && tx.quantity !== 1
+          ? ` (${tx.quantity}×${formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})`
+          : '';
+      return `• ${dateStr} | ${tx.itemName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
     })
     .join('\n');
 
@@ -641,7 +667,11 @@ export function buildSmsBillMessage(params: {
     .slice(0, 6)
     .map((tx) => {
       const sign = tx.type === 'payment' ? '-' : '+';
-      return `${formatDateWithWeekday(tx.date, params.lang)} ${tx.itemName}: ${sign}${formatINR(tx.amount)}`;
+      const qtyTag =
+        tx.type === 'item' && tx.quantity && tx.quantity !== 1
+          ? ` (${tx.quantity}x${formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})`
+          : '';
+      return `${formatDateWithWeekday(tx.date, params.lang)} ${tx.itemName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
     })
     .join(', ');
 

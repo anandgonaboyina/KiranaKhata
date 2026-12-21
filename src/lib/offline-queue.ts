@@ -112,6 +112,8 @@ export async function flushOfflineQueue(): Promise<{
                 entry.itemName && entry.amount && entry.amount > 0
                   ? {
                       itemName: entry.itemName,
+                      quantity: entry.quantity,
+                      unitPrice: entry.unitPrice,
                       amount: entry.amount,
                       date: entry.date,
                       clientTxId: entry.clientTxId,
@@ -158,6 +160,8 @@ export async function flushOfflineQueue(): Promise<{
               clientTxId: entry.clientTxId,
               type: 'item',
               itemName: entry.itemName,
+              quantity: entry.quantity,
+              unitPrice: entry.unitPrice,
               amount: entry.amount,
               date: entry.date,
             }),

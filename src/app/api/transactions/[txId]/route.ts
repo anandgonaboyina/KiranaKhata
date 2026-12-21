@@ -35,6 +35,8 @@ export async function PATCH(
     }
 
     if (parsed.data.itemName !== undefined) tx.itemName = parsed.data.itemName;
+    if (parsed.data.quantity !== undefined) tx.quantity = parsed.data.quantity;
+    if (parsed.data.unitPrice !== undefined) tx.unitPrice = parsed.data.unitPrice;
     if (parsed.data.amount !== undefined) tx.amount = Math.round(parsed.data.amount * 100) / 100;
     if (parsed.data.date !== undefined) {
       const d = new Date(parsed.data.date);

@@ -82,6 +82,8 @@ export const createCustomerSchema = z.object({
   initialItem: z
     .object({
       itemName: z.string().trim().min(1).max(120),
+      quantity: z.number().finite().positive().optional(),
+      unitPrice: z.number().finite().positive().optional(),
       amount: z.number().finite().positive('Amount must be greater than 0'),
       date: z.string().optional(),
       clientTxId: z.string().trim().min(6).max(100),
@@ -93,12 +95,16 @@ export const createTransactionSchema = z.object({
   clientTxId: z.string().trim().min(6).max(100),
   type: z.enum(['item', 'payment']),
   itemName: z.string().trim().min(1, 'Description is required').max(120),
+  quantity: z.number().finite().positive().optional(),
+  unitPrice: z.number().finite().positive().optional(),
   amount: z.number().finite().positive('Amount must be greater than 0'),
   date: z.string().optional(),
 });
 
 export const updateTransactionSchema = z.object({
   itemName: z.string().trim().min(1).max(120).optional(),
+  quantity: z.number().finite().positive().optional(),
+  unitPrice: z.number().finite().positive().optional(),
   amount: z.number().finite().positive().optional(),
   date: z.string().optional(),
 });

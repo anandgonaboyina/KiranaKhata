@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface PhotoLightboxModalProps {
@@ -10,6 +11,12 @@ interface PhotoLightboxModalProps {
 }
 
 export function PhotoLightboxModal({ src, alt, onClose }: PhotoLightboxModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!src) return;
     const onKey = (e: KeyboardEvent) => {
@@ -19,11 +26,11 @@ export function PhotoLightboxModal({ src, alt, onClose }: PhotoLightboxModalProp
     return () => window.removeEventListener('keydown', onKey);
   }, [src, onClose]);
 
-  if (!src) return null;
+  if (!src || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[180] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={alt}
@@ -45,10 +52,11 @@ export function PhotoLightboxModal({ src, alt, onClose }: PhotoLightboxModalProp
         <img
           src={src}
           alt={alt}
-          className="max-h-[80dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/10"
+          className="max-h-[82dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/10 bg-white/5"
         />
         <p className="text-sm font-semibold text-white/90 text-center">{alt}</p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

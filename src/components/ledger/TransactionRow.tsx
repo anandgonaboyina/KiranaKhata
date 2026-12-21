@@ -57,6 +57,11 @@ export function TransactionRow({
               }
             >
               {tx.itemName}
+              {!isPayment && tx.quantity && tx.quantity !== 1 ? (
+                <span className="ml-1.5 text-xs font-semibold text-slate-500">
+                  ({tx.quantity} × {formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})
+                </span>
+              ) : null}
             </p>
             {isItemPaid && (
               <span className="shrink-0 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">

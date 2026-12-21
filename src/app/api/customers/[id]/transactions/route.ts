@@ -21,7 +21,7 @@ export async function POST(
       );
     }
 
-    const { clientTxId, type, itemName, amount, date } = parsed.data;
+    const { clientTxId, type, itemName, quantity, unitPrice, amount, date } = parsed.data;
 
     // Only queued credit ITEMS may sync on expired plan; PAYMENTS always require active online plan.
     const guard = await requireShopGuard(req, {
@@ -83,6 +83,8 @@ export async function POST(
       clientTxId,
       type,
       itemName,
+      quantity: type === 'item' ? quantity ?? 1 : undefined,
+      unitPrice: type === 'item' ? unitPrice ?? Math.round(amount * 100) / 100 : undefined,
       amount: Math.round(amount * 100) / 100,
       date: safeDate,
       weekday: getWeekdayName(safeDate),
@@ -100,6 +102,8 @@ export async function POST(
           clientTxId: tx.clientTxId,
           type: tx.type,
           itemName: tx.itemName,
+          quantity: tx.quantity ?? 1,
+          unitPrice: tx.unitPrice ?? undefined,
           amount: tx.amount,
           date: new Date(tx.date).toISOString(),
           weekday: tx.weekday || getWeekdayName(tx.date),

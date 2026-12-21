@@ -115,6 +115,8 @@ export default function CustomerDetailPage() {
             clientTxId: q.clientTxId,
             type: 'item',
             itemName: q.itemName || 'Item',
+            quantity: q.quantity ?? 1,
+            unitPrice: q.unitPrice,
             amount: q.amount || 0,
             date: q.date,
             createdAt: q.createdAt,

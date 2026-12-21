@@ -65,6 +65,8 @@ export interface TransactionRecord {
   clientTxId: string;
   type: TransactionType;
   itemName: string;
+  quantity?: number;
+  unitPrice?: number;
   amount: number;
   date: string;
   weekday?: string | null;
@@ -82,6 +84,8 @@ export interface QueuedOfflineItem {
   customerName?: string;
   customerPhone?: string;
   itemName?: string;
+  quantity?: number;
+  unitPrice?: number;
   amount?: number;
   date: string;
   createdAt: string;
@@ -137,6 +141,8 @@ export interface PublicCustomerShopBalance {
     id: string;
     type: TransactionType;
     itemName: string;
+    quantity?: number;
+    unitPrice?: number;
     amount: number;
     date: string;
     weekday?: string | null;

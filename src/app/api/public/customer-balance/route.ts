@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       Transaction.find({ customerId: { $in: customerIds } })
         .sort({ date: -1, createdAt: -1 })
         .limit(500)
-        .select('customerId type itemName amount date weekday isPaid'),
+        .select('customerId type itemName quantity unitPrice amount date weekday isPaid'),
     ]);
 
     const shopMap = new Map<
@@ -73,6 +73,8 @@ export async function GET(req: NextRequest) {
           id: String(tx._id),
           type: tx.type,
           itemName: tx.itemName,
+          quantity: tx.quantity ?? 1,
+          unitPrice: tx.unitPrice ?? undefined,
           amount: tx.amount,
           date: new Date(tx.date).toISOString(),
           weekday: tx.weekday || getWeekdayName(tx.date),

@@ -499,7 +499,12 @@ function CheckBalanceContent() {
                       <a
                         href={buildWhatsAppLink(
                           activeRecord.shopPhone,
-                          `Namaste ${activeRecord.shopName}, I am ${activeRecord.customerName} (${activePhone || ''}). Checking my KiranaKhata balance (${formatINR(activeRecord.totalPending)}).`
+                          t.waCustomerCheckMsg(
+                            activeRecord.shopName,
+                            activeRecord.customerName,
+                            activePhone || '',
+                            formatINR(activeRecord.totalPending)
+                          )
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -580,6 +585,13 @@ function CheckBalanceContent() {
                                 }
                               >
                                 {tx.itemName}
+                                {tx.type === 'item' &&
+                                tx.quantity &&
+                                tx.quantity !== 1 ? (
+                                  <span className="ml-1.5 text-xs font-semibold text-slate-500">
+                                    ({tx.quantity} × {formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})
+                                  </span>
+                                ) : null}
                               </p>
                               <p className="text-xs text-slate-500">
                                 {formatDateWithWeekday(tx.date, language)}

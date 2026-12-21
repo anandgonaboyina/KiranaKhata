@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Globe, X } from 'lucide-react';
 import type { Language } from '@/types';
 import { EXTRA_LANGUAGES, getDictionary, PRIMARY_LANGUAGES } from '@/lib/i18n';
@@ -19,7 +20,13 @@ export function LanguagePickerModal({
   onSelect,
   onClose,
 }: LanguagePickerModalProps) {
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!open || !mounted) return null;
   const t = getDictionary(value);
 
   const handlePick = (code: Language) => {
@@ -27,9 +34,9 @@ export function LanguagePickerModal({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[98] flex items-center justify-center bg-slate-950/55 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-[160] flex items-center justify-center bg-slate-950/55 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lang-picker-title"
@@ -119,6 +126,7 @@ export function LanguagePickerModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

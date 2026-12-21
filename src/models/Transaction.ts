@@ -7,6 +7,8 @@ export interface ITransaction extends Document {
   clientTxId: string;
   type: TransactionType;
   itemName: string;
+  quantity?: number;
+  unitPrice?: number;
   amount: number;
   date: Date;
   weekday?: string | null;
@@ -48,6 +50,16 @@ const TransactionSchema = new Schema<ITransaction>(
       required: true,
       trim: true,
       maxlength: 120,
+    },
+    quantity: {
+      type: Number,
+      default: 1,
+      min: 0.01,
+    },
+    unitPrice: {
+      type: Number,
+      default: undefined,
+      min: 0.01,
     },
     amount: {
       type: Number,
