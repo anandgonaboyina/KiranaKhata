@@ -3,11 +3,40 @@ import { v2 as cloudinary } from 'cloudinary';
 let configured = false;
 
 function ensureConfigured(): boolean {
-  const url = process.env.CLOUDINARY_URL;
-  if (!url) return false;
+  const rawUrl = (process.env.CLOUDINARY_URL || '').trim().replace(/^["']|["']$/g, '');
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim().replace(/^["']|["']$/g, '');
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim().replace(/^["']|["']$/g, '');
+
+  if (cloudName && apiKey && apiSecret) {
+    if (!configured) {
+      cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+        secure: true,
+      });
+      configured = true;
+    }
+    return true;
+  }
+
+  if (!rawUrl) return false;
+
   if (!configured) {
-    cloudinary.config({ url });
-    configured = true;
+    try {
+      const parsed = new URL(rawUrl);
+      cloudinary.config({
+        cloud_name: parsed.hostname,
+        api_key: decodeURIComponent(parsed.username),
+        api_secret: decodeURIComponent(parsed.password),
+        secure: true,
+      });
+      configured = true;
+    } catch {
+      cloudinary.config({ url: rawUrl, secure: true });
+      configured = true;
+    }
   }
   return true;
 }
@@ -59,7 +88,9 @@ export async function uploadCloudinaryImage(params: {
   oldUrl?: string | null;
 }): Promise<{ url: string; publicId: string }> {
   if (!ensureConfigured()) {
-    throw new Error('Image storage is not configured on the server.');
+    throw new Error(
+      'Image storage is not configured on the server. Add CLOUDINARY_URL in .env / Vercel Environment Variables and restart the server.'
+    );
   }
 
   // Always clean up old photo before replacing so no stray assets remain

@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     const customerIds = customerDocs.map((c) => c._id);
 
     const [shops, transactions] = await Promise.all([
-      Shop.find({ _id: { $in: shopIds } }).select('shopName photoUrl qrCodeUrl preferredLanguage'),
+      Shop.find({ _id: { $in: shopIds } }).select('shopName phone photoUrl qrCodeUrl preferredLanguage'),
       Transaction.find({ customerId: { $in: customerIds } })
         .sort({ date: -1, createdAt: -1 })
         .limit(500)
@@ -48,6 +48,7 @@ export async function GET(req: NextRequest) {
       string,
       {
         shopName: string;
+        shopPhone: string | null;
         shopPhotoUrl: string | null;
         shopQrCodeUrl: string | null;
         preferredLanguage: PublicCustomerShopBalance['shopLanguage'];
@@ -56,6 +57,7 @@ export async function GET(req: NextRequest) {
     for (const s of shops) {
       shopMap.set(String(s._id), {
         shopName: s.shopName,
+        shopPhone: s.phone || null,
         shopPhotoUrl: s.photoUrl || null,
         shopQrCodeUrl: s.qrCodeUrl || null,
         preferredLanguage: s.preferredLanguage || 'en',
@@ -83,6 +85,7 @@ export async function GET(req: NextRequest) {
     const records: PublicCustomerShopBalance[] = customerDocs.map((c) => {
       const sInfo = shopMap.get(String(c.shopId)) || {
         shopName: 'Kirana Shop',
+        shopPhone: null,
         shopPhotoUrl: null,
         shopQrCodeUrl: null,
         preferredLanguage: 'en' as const,
@@ -90,6 +93,7 @@ export async function GET(req: NextRequest) {
       return {
         shopId: String(c.shopId),
         shopName: sInfo.shopName,
+        shopPhone: sInfo.shopPhone,
         shopPhotoUrl: sInfo.shopPhotoUrl,
         shopQrCodeUrl: sInfo.shopQrCodeUrl,
         shopLanguage: sInfo.preferredLanguage,

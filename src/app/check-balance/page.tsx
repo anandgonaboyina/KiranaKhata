@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Globe,
   LogOut,
+  MessageCircle,
   Phone,
   QrCode,
   RefreshCw,
@@ -30,7 +31,13 @@ import {
 import { useApp } from '@/components/layout/AppProvider';
 import { getAuthDict } from '@/lib/auth-i18n';
 import { getDictionary, LANGUAGES, PRIMARY_LANGUAGES } from '@/lib/i18n';
-import { formatDateShort, formatDateWithWeekday, formatINR, cn } from '@/lib/utils';
+import {
+  buildWhatsAppLink,
+  formatDateShort,
+  formatDateWithWeekday,
+  formatINR,
+  cn,
+} from '@/lib/utils';
 import type { PublicCustomerShopBalance } from '@/types';
 
 function CheckBalanceContent() {
@@ -473,6 +480,37 @@ function CheckBalanceContent() {
                     )}
                   </div>
                 </div>
+
+                {/* Shop Contact: Phone number + Call / WhatsApp buttons */}
+                {activeRecord.shopPhone && (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800 tabular-nums">
+                      <Phone className="h-4 w-4 text-emerald-700 shrink-0" />
+                      <span>+91 {activeRecord.shopPhone}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`tel:+91${activeRecord.shopPhone}`}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100 transition-colors"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-emerald-700" />
+                        Call
+                      </a>
+                      <a
+                        href={buildWhatsAppLink(
+                          activeRecord.shopPhone,
+                          `Namaste ${activeRecord.shopName}, I am ${activeRecord.customerName} (${activePhone || ''}). Checking my KiranaKhata balance (${formatINR(activeRecord.totalPending)}).`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#16A34A] px-3 text-xs font-bold text-white hover:bg-[#15803D] transition-colors"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 {/* Shop Payment QR button (when shop uploaded a QR code) */}
                 {activeRecord.shopQrCodeUrl && (

@@ -123,6 +123,7 @@ export interface AdminShopCustomerPeek {
 export interface PublicCustomerShopBalance {
   shopId: string;
   shopName: string;
+  shopPhone: string | null;
   shopPhotoUrl: string | null;
   shopQrCodeUrl: string | null;
   shopLanguage: Language;
