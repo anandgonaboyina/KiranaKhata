@@ -6,9 +6,14 @@ import { useRouter } from 'next/navigation';
 import { AuthCardLayout } from '@/components/layout/AuthCardLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { useApp } from '@/components/layout/AppProvider';
+import { getAuthDict } from '@/lib/auth-i18n';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+  const { language } = useApp();
+  const a = getAuthDict(language);
+
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -73,19 +78,15 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCardLayout
-      title="Reset Password"
-      subtitle={
-        step === 'request'
-          ? 'Enter your registered email to receive a 6-digit reset OTP.'
-          : 'Enter the OTP from your email and choose a new password. All old sessions will be logged out.'
-      }
+      title={a.resetTitle}
+      subtitle={step === 'request' ? a.resetSubtitleRequest : a.resetSubtitleVerify}
     >
       {step === 'request' ? (
         <form onSubmit={handleRequestOtp} className="space-y-4">
           <Input
-            label="Registered Email"
+            label={a.emailLabel}
             type="email"
-            placeholder="you@gmail.com"
+            placeholder={a.emailPlaceholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -96,13 +97,13 @@ export default function ForgotPasswordPage() {
             </p>
           )}
           <Button type="submit" size="lg" fullWidth loading={loading}>
-            Send Reset OTP
+            {a.sendResetOtp}
           </Button>
         </form>
       ) : (
         <form onSubmit={handleReset} className="space-y-4">
           <Input
-            label="6-Digit OTP"
+            label={a.otpLabel}
             inputMode="numeric"
             maxLength={6}
             className="text-center text-2xl font-extrabold tracking-[0.5em] font-mono"
@@ -111,10 +112,10 @@ export default function ForgotPasswordPage() {
             required
           />
           <Input
-            label="New Password"
+            label={a.newPasswordLabel}
             type="password"
             minLength={6}
-            placeholder="Minimum 6 characters"
+            placeholder={a.passwordPlaceholder}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
@@ -130,14 +131,14 @@ export default function ForgotPasswordPage() {
             </p>
           )}
           <Button type="submit" size="lg" fullWidth loading={loading}>
-            Update Password
+            {a.updatePasswordBtn}
           </Button>
         </form>
       )}
 
       <p className="text-center text-sm text-slate-600">
         <Link href="/login" className="font-bold text-emerald-700 hover:underline">
-          Back to Login
+          {a.backToLogin}
         </Link>
       </p>
     </AuthCardLayout>

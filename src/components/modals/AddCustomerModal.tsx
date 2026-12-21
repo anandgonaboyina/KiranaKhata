@@ -108,6 +108,7 @@ export function AddCustomerModal({
           shopId: 'offline',
           name: cleanName,
           phone: cleanPhone,
+          photoUrl: null,
           totalPending: hasInitialItem ? parsedAmount : 0,
           lastUpdatedAt: new Date().toISOString(),
           status: hasInitialItem ? 'active' : 'paid',

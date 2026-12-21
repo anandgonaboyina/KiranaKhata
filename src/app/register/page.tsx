@@ -7,6 +7,7 @@ import { AuthCardLayout } from '@/components/layout/AuthCardLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LANGUAGES, PRIMARY_LANGUAGES } from '@/lib/i18n';
+import { getAuthDict } from '@/lib/auth-i18n';
 import { LanguagePickerModal } from '@/components/modals/LanguagePickerModal';
 import { useApp } from '@/components/layout/AppProvider';
 import { cn } from '@/lib/utils';
@@ -19,18 +20,23 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [prefLang, setPrefLang] = useState<Language>(language);
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const isExtraLang = !PRIMARY_LANGUAGES.some((l) => l.code === prefLang);
-  const extraMeta = LANGUAGES.find((l) => l.code === prefLang);
+
+  const a = getAuthDict(language);
+  const isExtraLang = !PRIMARY_LANGUAGES.some((l) => l.code === language);
+  const extraMeta = LANGUAGES.find((l) => l.code === language);
+
+  const handleSelectLanguage = (code: Language) => {
+    setLanguage(code);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (password !== confirmPassword) {
-      setError('Passwords do not match. Please re-enter.');
+      setError(a.passwordMismatch);
       return;
     }
     setLoading(true);
@@ -42,7 +48,7 @@ export default function RegisterPage() {
           shopName: shopName.trim(),
           email: email.trim().toLowerCase(),
           password,
-          preferredLanguage: prefLang,
+          preferredLanguage: language,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -50,8 +56,9 @@ export default function RegisterPage() {
         setError(data?.error || 'Could not create account.');
         return;
       }
-      await setLanguage(prefLang);
-      router.push(`/verify-otp?email=${encodeURIComponent(data.email || email.trim().toLowerCase())}`);
+      router.push(
+        `/verify-otp?email=${encodeURIComponent(data.email || email.trim().toLowerCase())}`
+      );
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -60,31 +67,28 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthCardLayout
-      title="Create Shop Account"
-      subtitle="Start with a 30-day free trial. Verify your email with a quick 6-digit OTP."
-    >
+    <AuthCardLayout title={a.registerTitle} subtitle={a.registerSubtitle}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Shop Name"
-          placeholder="e.g., Sri Lakshmi Kirana Store"
+          label={a.shopNameLabel}
+          placeholder={a.shopNamePlaceholder}
           value={shopName}
           onChange={(e) => setShopName(e.target.value)}
           required
         />
         <Input
-          label="Email Address"
+          label={a.emailLabel}
           type="email"
-          placeholder="you@gmail.com"
+          placeholder={a.emailPlaceholder}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
         <Input
-          label="Password"
+          label={a.passwordLabel}
           type="password"
-          placeholder="Minimum 6 characters"
+          placeholder={a.passwordPlaceholder}
           autoComplete="new-password"
           minLength={6}
           value={password}
@@ -92,34 +96,30 @@ export default function RegisterPage() {
           required
         />
         <Input
-          label="Confirm Password"
+          label={a.confirmPasswordLabel}
           type="password"
-          placeholder="Re-enter your password"
+          placeholder={a.confirmPasswordPlaceholder}
           autoComplete="new-password"
           minLength={6}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          error={
-            confirmPassword && confirmPassword !== password
-              ? 'Passwords do not match'
-              : undefined
-          }
+          error={confirmPassword && confirmPassword !== password ? a.passwordMismatch : undefined}
           required
         />
 
         <div className="space-y-1.5">
           <span className="block text-sm font-semibold text-slate-800">
-            Preferred Language
+            {a.preferredLanguageLabel}
           </span>
           <div className="grid grid-cols-4 gap-1.5">
             {PRIMARY_LANGUAGES.map((l) => (
               <button
                 key={l.code}
                 type="button"
-                onClick={() => setPrefLang(l.code)}
+                onClick={() => handleSelectLanguage(l.code)}
                 className={cn(
                   'min-h-[44px] rounded-xl border text-xs font-bold transition-colors cursor-pointer',
-                  prefLang === l.code
+                  language === l.code
                     ? 'bg-emerald-700 text-white border-emerald-700'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 )}
@@ -149,21 +149,21 @@ export default function RegisterPage() {
         )}
 
         <Button type="submit" size="lg" fullWidth loading={loading}>
-          Send Verification OTP
+          {a.sendOtpButton}
         </Button>
       </form>
 
       <p className="text-center text-sm text-slate-600">
-        Already have an account?{' '}
+        {a.alreadyHaveAccount}{' '}
         <Link href="/login" className="font-bold text-emerald-700 hover:underline">
-          Login
+          {a.loginLink}
         </Link>
       </p>
 
       <LanguagePickerModal
         open={langModalOpen}
-        value={prefLang}
-        onSelect={setPrefLang}
+        value={language}
+        onSelect={handleSelectLanguage}
         onClose={() => setLangModalOpen(false)}
       />
     </AuthCardLayout>

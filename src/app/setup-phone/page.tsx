@@ -7,10 +7,13 @@ import { AuthCardLayout } from '@/components/layout/AuthCardLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useApp } from '@/components/layout/AppProvider';
+import { getAuthDict } from '@/lib/auth-i18n';
 
 export default function SetupPhonePage() {
   const router = useRouter();
-  const { refreshProfile, logout } = useApp();
+  const { refreshProfile, logout, language } = useApp();
+  const a = getAuthDict(language);
+
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,10 +44,7 @@ export default function SetupPhonePage() {
   };
 
   return (
-    <AuthCardLayout
-      title="Add Mobile Number"
-      subtitle="Required one-time step. Used for fast login and account identification."
-    >
+    <AuthCardLayout title={a.setupPhoneTitle} subtitle={a.setupPhoneSubtitle}>
       <div className="flex items-center justify-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
           <Phone className="h-6 w-6" />
@@ -53,10 +53,10 @@ export default function SetupPhonePage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="10-Digit Indian Mobile Number"
-          placeholder="e.g., 9876543210"
+          label={a.mobileOnlyLabel}
+          placeholder={a.mobileOnlyPlaceholder}
           inputMode="tel"
-          hint="You can enter with or without +91."
+          hint={a.setupPhoneHint}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required
@@ -69,7 +69,7 @@ export default function SetupPhonePage() {
         )}
 
         <Button type="submit" size="lg" fullWidth loading={loading}>
-          Save & Open My Ledger
+          {a.saveAndOpenLedger}
         </Button>
       </form>
 
@@ -79,7 +79,7 @@ export default function SetupPhonePage() {
           onClick={logout}
           className="text-xs font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2 cursor-pointer"
         >
-          Use a different account
+          {a.useDifferentAccount}
         </button>
       </div>
     </AuthCardLayout>

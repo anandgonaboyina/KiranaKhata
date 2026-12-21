@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
           shopId: String(c.shopId),
           name: c.name,
           phone: c.phone,
+          photoUrl: c.photoUrl || null,
           totalPending: c.totalPending,
           lastUpdatedAt: new Date(c.lastUpdatedAt).toISOString(),
           status: c.status,

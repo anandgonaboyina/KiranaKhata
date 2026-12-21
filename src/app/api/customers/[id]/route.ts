@@ -4,7 +4,8 @@ import { requireShopGuard } from '@/lib/api-guards';
 import { Customer } from '@/models/Customer';
 import { Transaction } from '@/models/Transaction';
 import { updateCustomerSchema } from '@/lib/validators';
-import { extractMongoDuplicateField } from '@/lib/utils';
+import { extractMongoDuplicateField, getWeekdayName } from '@/lib/utils';
+import { destroyCloudinaryImage } from '@/lib/cloudinary';
 
 export async function GET(
   req: NextRequest,
@@ -35,6 +36,7 @@ export async function GET(
         shopId: String(customer.shopId),
         name: customer.name,
         phone: customer.phone,
+        photoUrl: customer.photoUrl || null,
         totalPending: customer.totalPending || 0,
         lastUpdatedAt: new Date(customer.lastUpdatedAt).toISOString(),
         status: customer.status,
@@ -50,6 +52,7 @@ export async function GET(
         itemName: tx.itemName,
         amount: tx.amount,
         date: new Date(tx.date).toISOString(),
+        weekday: tx.weekday || getWeekdayName(tx.date),
         isPaid: Boolean(tx.isPaid),
         paidAt: tx.paidAt ? new Date(tx.paidAt).toISOString() : null,
         settledByTxId: tx.settledByTxId ? String(tx.settledByTxId) : null,
@@ -112,6 +115,7 @@ export async function PATCH(
         shopId: String(updated.shopId),
         name: updated.name,
         phone: updated.phone,
+        photoUrl: updated.photoUrl || null,
         totalPending: updated.totalPending || 0,
         lastUpdatedAt: new Date(updated.lastUpdatedAt).toISOString(),
         status: updated.status,
@@ -150,7 +154,12 @@ export async function DELETE(
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
 
-    await Transaction.deleteMany({ customerId: customer._id, shopId });
+    await Promise.all([
+      Transaction.deleteMany({ customerId: customer._id, shopId }),
+      customer.photoPublicId || customer.photoUrl
+        ? destroyCloudinaryImage(customer.photoPublicId, customer.photoUrl)
+        : Promise.resolve(),
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (err) {

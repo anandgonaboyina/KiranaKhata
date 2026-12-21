@@ -1,4 +1,4 @@
-# KiranaKhata — Project Pitch & Interview Story (`v1.0.0`)
+# KiranaKhata — Project Pitch & Interview Story (`v1.1.0`)
 
 Use this file to adapt LinkedIn posts, resume bullets, and 60-second / 2-minute SDE interview answers. Update it whenever a major feature, architecture decision, or edge case changes on a version bump.
 
@@ -37,6 +37,8 @@ Use this file to adapt LinkedIn posts, resume bullets, and 60-second / 2-minute 
 - **Offline Queue Surviving Plan Expiry:** If a shop's monthly plan expires while unsynced offline credit items sit in `pendingItemsQueue`, API routes return `402 Payment Required` for normal reads/payments, while explicitly permitting `X-Offline-Sync: 1` item syncs so no customer debt entry is ever trapped or lost.
 - **Early Renewal Stacking:** Renewing before expiry adds `+30 days` onto the *existing* `subscriptionExpiresAt` instead of overwriting from `now`, ensuring shopkeepers never lose paid days.
 - **Duplicate Phone During Offline Customer Sync:** If a shopkeeper adds an existing customer's phone while offline, the server detects the conflict during `X-Offline-Sync: 1` and attaches the queued credit item to the existing customer document idempotently.
+- **Zero-Stray Cloudinary Lifecycle & Offline Media Cache:** Customer avatars (`kirana_khata/customer_profiles`), shop photos (`kirana_khata/shop_photos`), and shop payment QRs (`kirana_khata/shop_qr_codes`) are compressed client-side, automatically destroyed on Cloudinary whenever replaced/removed/deleted, and cached in a dedicated `kiranakhata-media-v1` Service Worker cache for offline viewing.
+- **Dynamic Client-Side UPI QR & Zero-Friction Customer Portal:** Subscription QR codes generate locally via `qrcode` directly from MongoDB `AdminConfig` (never hardcoded amounts), while customers check balances passwordlessly using only their mobile number with cached reopening, multi-shop selection, shop QR gallery download, and clean logout switching.
 
 ---
 

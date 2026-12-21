@@ -35,6 +35,7 @@ import { ConfirmModal } from '@/components/modals/ConfirmModal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PhotoUploader } from '@/components/ui/PhotoUploader';
 import type { CustomerSummary, TransactionRecord, TransactionType } from '@/types';
 
 export default function CustomerDetailPage() {
@@ -304,32 +305,51 @@ export default function CustomerDetailPage() {
             {/* Customer summary hero */}
             <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-2xl font-extrabold text-slate-900">{customer.name}</h1>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isOnline || !navigator.onLine) {
-                          showOfflinePaymentBlocked();
-                          return;
-                        }
-                        setEditCustomerOpen(true);
-                      }}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-emerald-800 cursor-pointer"
-                      aria-label={t.editCustomer}
-                      title={t.editCustomer}
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-2xl font-extrabold text-slate-900">{customer.name}</h1>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isOnline || !navigator.onLine) {
+                            showOfflinePaymentBlocked();
+                            return;
+                          }
+                          setEditCustomerOpen(true);
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-emerald-800 cursor-pointer"
+                        aria-label={t.editCustomer}
+                        title={t.editCustomer}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <a
+                      href={`tel:+91${customer.phone}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-emerald-700 tabular-nums"
                     >
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                      <Phone className="h-4 w-4" />
+                      +91 {customer.phone}
+                    </a>
                   </div>
-                  <a
-                    href={`tel:+91${customer.phone}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-emerald-700 tabular-nums"
-                  >
-                    <Phone className="h-4 w-4" />
-                    +91 {customer.phone}
-                  </a>
+
+                  <PhotoUploader
+                    currentUrl={customer.photoUrl}
+                    alt={customer.name}
+                    endpoint={`/api/customers/${customer.id}/photo`}
+                    kind="customer"
+                    isOnline={isOnline}
+                    onUpdated={(newUrl) => {
+                      setCustomer((prev) => (prev ? { ...prev, photoUrl: newUrl } : prev));
+                      showCloudSaved(t.savedToCloud);
+                    }}
+                    onOfflineBlocked={showOfflinePaymentBlocked}
+                    onError={(msg) => {
+                      setToast(msg);
+                      window.setTimeout(() => setToast(''), 3500);
+                    }}
+                  />
                 </div>
 
                 <div className="text-left sm:text-right">

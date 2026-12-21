@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Settings, Store } from 'lucide-react';
+import { ArrowLeft, Settings } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useApp } from '@/components/layout/AppProvider';
 import { getDictionary, LANGUAGES, PRIMARY_LANGUAGES } from '@/lib/i18n';
@@ -10,6 +10,7 @@ import { LanguagePickerModal } from '@/components/modals/LanguagePickerModal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PhotoUploader } from '@/components/ui/PhotoUploader';
 import { cn } from '@/lib/utils';
 import type { Language } from '@/types';
 
@@ -94,14 +95,51 @@ export default function SettingsPage() {
           <Skeleton className="h-64 w-full" />
         ) : (
           <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
-                <Store className="h-5 w-5" />
+            <div className="space-y-3 rounded-2xl bg-slate-50 border border-slate-200 p-4">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900">{shop.shopName}</p>
+                  <p className="truncate text-xs text-slate-500">{shop.email}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">{shop.shopName}</p>
-                <p className="truncate text-xs text-slate-500">{shop.email}</p>
+              <PhotoUploader
+                currentUrl={shop.photoUrl}
+                alt={shop.shopName}
+                endpoint="/api/shop/photo"
+                kind="shop"
+                isOnline={isOnline}
+                onUpdated={async () => {
+                  await refreshProfile();
+                  showCloudSaved(t.savedToCloud);
+                }}
+                onOfflineBlocked={showOfflinePaymentBlocked}
+                onError={(msg) => setError(msg)}
+              />
+            </div>
+
+            <div className="space-y-2 rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4">
+              <div>
+                <p className="text-sm font-extrabold text-emerald-950">
+                  Shop Payment QR Code (Optional)
+                </p>
+                <p className="text-xs text-emerald-900/80">
+                  Upload your PhonePe / GPay / Paytm QR so you can show it instantly and
+                  customers can scan or save it when checking their balance.
+                </p>
               </div>
+              <PhotoUploader
+                currentUrl={shop.qrCodeUrl}
+                alt={`${shop.shopName} Payment QR`}
+                endpoint="/api/shop/qr-code"
+                kind="qr"
+                isOnline={isOnline}
+                onUpdated={async () => {
+                  await refreshProfile();
+                  showCloudSaved(t.savedToCloud);
+                }}
+                onOfflineBlocked={showOfflinePaymentBlocked}
+                onError={(msg) => setError(msg)}
+              />
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">

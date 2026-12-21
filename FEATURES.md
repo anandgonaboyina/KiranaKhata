@@ -1,4 +1,4 @@
-# KiranaKhata — Features (`v1.0.0`)
+# KiranaKhata — Features (`v1.1.0`)
 
 A minimal, mobile-first, installable PWA credit & advance ledger built for local kirana shops using **Next.js (App Router)**, **Tailwind CSS v4**, **MongoDB (Mongoose)**, and **Brevo REST API**.
 
@@ -33,7 +33,10 @@ A minimal, mobile-first, installable PWA credit & advance ledger built for local
 - **Auth Polish & Env-Seeded Admin Login:** Confirm Password field on `/register`, Show/Hide password eye icons across all password inputs, and direct server-side admin auto-seed login via `DEFAULT_ADMIN_PHONE` + `DEFAULT_ADMIN_PASSWORD` in `.env` (never exposed in client bundles).
 
 ## 4. WhatsApp Integration (₹0 Free Tier)
-- **Single Customer Bill:** One-tap `wa.me/91<phone>` link with URL-encoded, itemized, localized bill.
+- **WhatsApp & SMS Integration (₹0 Free Tier):** Single customer bill + sequential **Remind All Pending** queue supporting both `wa.me/91<phone>` (WhatsApp) and plain-text `sms:+91<phone>?body=...` (direct SMS for customers without WhatsApp).
+- **Public Customer Balance Check (`/check-balance`):** Direct customers can enter their 10-digit mobile number to view their pending balances and itemized bills grouped by shop name (read-only, no login required, handles multi-shop selection automatically).
+- **8 Indian Languages via Clean "More" Overlay:** Top 3 quick switches (`EN | తెలుగు | हिन्दी`) plus a centered **More** modal featuring **Tamil, Kannada, Marathi, Bengali, and Gujarati**.
+- **Admin Panel Upgrade (`/admin`):** Admin account excluded from the shops list and protected from accidental expiry; adds **All / Expired / Due ≤3d / Active / Trial** filter tabs, sorting (**Due Soonest**, **Newest**, **Most Customers**, **Highest Pending**), per-shop customer/pending usage counts, and a read-only **View Customers** peek modal.
 - **Remind All Pending Queue:** Sequential modal stepping through every customer with `totalPending > 0` (`Send & Next →`, `Skip`, and progress bar).
 
 ## 5. Subscription, UPI Renewal & Admin Console
@@ -47,6 +50,11 @@ A minimal, mobile-first, installable PWA credit & advance ledger built for local
 - **Admin Console (`/admin`):** Searchable shop list, quick actions (**Mark Paid +30d**, **Extend Custom Days**, **Expire**), and live `AdminConfig` settings card.
 
 ## 6. PWA & Responsive UX
-- Installable web app (`public/manifest.webmanifest` + `public/sw.js` network-first shell / cache-first static assets, never caching `/api/` responses).
-- Mobile-first `min-h-[44px]` touch targets, sticky search bar, safe-area insets, bottom action bar on mobile, and centered `max-w-5xl` layout on desktop.
-- Global `error.tsx`, `not-found.tsx`, `loading.tsx`, and skeleton loading states.
+- **Installable Fullscreen PWA & Animated Loading Screen:** `manifest.webmanifest` uses `display: "fullscreen"` with `display_override: ["fullscreen", "standalone"]` and `viewportFit: "cover"` to hide the URL bar when installed. Includes a data-driven animated KiranaKhata logo splash screen credited **"by Anand Kumar"** that resolves immediately on offline/network failure.
+- **Cloudinary Optional Photos & Full-Size Lightbox:** Optional customer profile photos (`kirana_khata/customer_profiles`) and shop photos (`kirana_khata/shop_photos`) compressed client-side, cached locally in `kiranakhata-media-v1` SW cache for offline viewing, clickable for full-size lightbox preview, and automatically deleted from Cloudinary whenever replaced, removed, or when a customer is deleted.
+- **Weekday Payment Tracking:** Every item and payment records its `weekday` and displays localized weekday + date (e.g., `Mon, 21 Dec 2026`) in ledger rows, `/check-balance`, WhatsApp bills, and SMS messages.
+- **Localized Auth & Customer Mobile-Only Login:** `/login`, `/register`, `/verify-otp`, `/setup-phone`, and `/forgot-password` switch labels immediately across all 8 languages via `src/lib/auth-i18n.ts`. `/login` includes a **Customer Balance** tab (mobile number only, no password) showing a clear localized message if not registered with any shopkeeper.
+- **Dynamic UPI QR Code (Admin-Configurable Amount):** `/subscription` and the expiry renewal modal generate an offline-ready scannable UPI QR code dynamically from `AdminConfig.upiId` and `AdminConfig.monthlyFee` (never hardcoded), complete with a **Download QR** button.
+- **Shop Payment QR Upload & Instant "My QR" Button:** Shopkeepers can upload/replace/remove their PhonePe/GPay/Paytm QR (`kirana_khata/shop_qr_codes` in Cloudinary, old asset auto-deleted). Shows an instant **My QR** button in the header and exposes the QR inside `/check-balance` with a **Save to Gallery** button.
+- **Customer Portal Auto-Remember & Switch UX:** `/check-balance` caches the customer's phone + last fetched balances (`localStorage`) for instant reopening while auto-refreshing fresh balances, shows shop photos + QR codes, includes a **Language Switcher**, and provides a **Logout / Switch** button to switch freely between Customer and Shopkeeper login.
+- **Responsive UX & Error Boundaries:** Mobile-first `min-h-[44px]` touch targets, sticky search bar, safe-area insets, bottom action bar on mobile, centered `max-w-5xl` desktop layout, `error.tsx`, `not-found.tsx`, `loading.tsx`, and skeleton loading states.

@@ -20,6 +20,8 @@ export interface ShopProfile {
   email: string;
   phone: string | null;
   shopName: string;
+  photoUrl: string | null;
+  qrCodeUrl: string | null;
   preferredLanguage: Language;
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -48,6 +50,7 @@ export interface CustomerSummary {
   shopId: string;
   name: string;
   phone: string;
+  photoUrl: string | null;
   totalPending: number;
   lastUpdatedAt: string;
   status: CustomerStatus;
@@ -64,6 +67,7 @@ export interface TransactionRecord {
   itemName: string;
   amount: number;
   date: string;
+  weekday?: string | null;
   isPaid?: boolean;
   paidAt?: string | null;
   settledByTxId?: string | null;
@@ -119,8 +123,11 @@ export interface AdminShopCustomerPeek {
 export interface PublicCustomerShopBalance {
   shopId: string;
   shopName: string;
+  shopPhotoUrl: string | null;
+  shopQrCodeUrl: string | null;
   shopLanguage: Language;
   customerName: string;
+  customerPhotoUrl: string | null;
   totalPending: number;
   status: CustomerStatus;
   lastUpdatedAt: string;
@@ -131,6 +138,7 @@ export interface PublicCustomerShopBalance {
     itemName: string;
     amount: number;
     date: string;
+    weekday?: string | null;
     isPaid: boolean;
   }[];
 }

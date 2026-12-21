@@ -1,5 +1,5 @@
 import type { Language, TransactionRecord } from '@/types';
-import { formatDateShort, formatINR } from '@/lib/utils';
+import { formatDateWithWeekday, formatINR } from '@/lib/utils';
 
 export const LANGUAGES: { code: Language; label: string; nativeLabel: string; shortLabel: string }[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', shortLabel: 'EN' },
@@ -610,7 +610,7 @@ export function buildWhatsAppBillMessage(params: {
     .slice(0, 25)
     .map((tx) => {
       const sign = tx.type === 'payment' ? '−' : '+';
-      const dateStr = formatDateShort(tx.date, params.lang);
+      const dateStr = formatDateWithWeekday(tx.date, params.lang);
       return `• ${dateStr} | ${tx.itemName}: ${sign}${formatINR(tx.amount)}`;
     })
     .join('\n');
@@ -641,7 +641,7 @@ export function buildSmsBillMessage(params: {
     .slice(0, 6)
     .map((tx) => {
       const sign = tx.type === 'payment' ? '-' : '+';
-      return `${formatDateShort(tx.date, params.lang)} ${tx.itemName}: ${sign}${formatINR(tx.amount)}`;
+      return `${formatDateWithWeekday(tx.date, params.lang)} ${tx.itemName}: ${sign}${formatINR(tx.amount)}`;
     })
     .join(', ');
 

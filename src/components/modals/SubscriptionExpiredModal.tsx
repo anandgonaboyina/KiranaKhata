@@ -14,6 +14,7 @@ import type { PublicBillingInfo, ShopProfile } from '@/types';
 import { getDictionary } from '@/lib/i18n';
 import { buildUpiLink, buildWhatsAppLink, formatDateShort, formatINR } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { DynamicUpiQr } from '@/components/ui/DynamicUpiQr';
 
 interface SubscriptionExpiredModalProps {
   shop: ShopProfile;
@@ -138,13 +139,22 @@ export function SubscriptionExpiredModal({
 
         <div className="space-y-2.5">
           {hasUpi ? (
-            <a
-              href={upiHref}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all"
-            >
-              <ExternalLink className="h-4 w-4" />
-              {t.payViaUpi} ({formatINR(fee)})
-            </a>
+            <>
+              <DynamicUpiQr
+                upiId={billing.upiId}
+                upiName={billing.upiName || 'KiranaKhata'}
+                amount={fee}
+                shopPhone={shop.phone}
+                compact
+              />
+              <a
+                href={upiHref}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all"
+              >
+                <ExternalLink className="h-4 w-4" />
+                {t.payViaUpi} ({formatINR(fee)})
+              </a>
+            </>
           ) : (
             <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
               {t.upiNotConfigured}

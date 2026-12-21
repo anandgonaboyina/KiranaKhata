@@ -4,6 +4,7 @@ import { requireShopGuard } from '@/lib/api-guards';
 import { Transaction } from '@/models/Transaction';
 import { updateTransactionSchema } from '@/lib/validators';
 import { recalculateCustomerBalance } from '@/lib/ledger-service';
+import { getWeekdayName } from '@/lib/utils';
 
 export async function PATCH(
   req: NextRequest,
@@ -37,7 +38,10 @@ export async function PATCH(
     if (parsed.data.amount !== undefined) tx.amount = Math.round(parsed.data.amount * 100) / 100;
     if (parsed.data.date !== undefined) {
       const d = new Date(parsed.data.date);
-      if (!Number.isNaN(d.getTime())) tx.date = d;
+      if (!Number.isNaN(d.getTime())) {
+        tx.date = d;
+        tx.weekday = getWeekdayName(d);
+      }
     }
 
     await tx.save();

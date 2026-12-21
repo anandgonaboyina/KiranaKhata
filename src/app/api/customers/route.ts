@@ -4,7 +4,7 @@ import { Customer, type ICustomer } from '@/models/Customer';
 import { Transaction } from '@/models/Transaction';
 import { createCustomerSchema, escapeRegex, normalizeIndianPhone } from '@/lib/validators';
 import { recalculateCustomerBalance } from '@/lib/ledger-service';
-import { extractMongoDuplicateField } from '@/lib/utils';
+import { extractMongoDuplicateField, getWeekdayName } from '@/lib/utils';
 
 function serializeCustomer(c: ICustomer) {
   return {
@@ -12,6 +12,7 @@ function serializeCustomer(c: ICustomer) {
     shopId: String(c.shopId),
     name: c.name,
     phone: c.phone,
+    photoUrl: c.photoUrl || null,
     totalPending: c.totalPending || 0,
     lastUpdatedAt: c.lastUpdatedAt ? new Date(c.lastUpdatedAt).toISOString() : new Date().toISOString(),
     status: c.status,
@@ -126,6 +127,7 @@ export async function POST(req: NextRequest) {
       // During offline sync, still attach the queued item to the existing customer safely
       if (guard.isOfflineSync && initialItem) {
         const txDate = initialItem.date ? new Date(initialItem.date) : new Date();
+        const safeDate = Number.isNaN(txDate.getTime()) ? new Date() : txDate;
         await Transaction.create({
           shopId,
           customerId: customer._id,
@@ -133,7 +135,8 @@ export async function POST(req: NextRequest) {
           type: 'item',
           itemName: initialItem.itemName,
           amount: initialItem.amount,
-          date: Number.isNaN(txDate.getTime()) ? new Date() : txDate,
+          date: safeDate,
+          weekday: getWeekdayName(safeDate),
         });
         const updated = await recalculateCustomerBalance(customer._id, shopId);
         return NextResponse.json({
@@ -166,6 +169,7 @@ export async function POST(req: NextRequest) {
 
     if (initialItem) {
       const txDate = initialItem.date ? new Date(initialItem.date) : new Date();
+      const safeDate = Number.isNaN(txDate.getTime()) ? new Date() : txDate;
       await Transaction.create({
         shopId,
         customerId: customer._id,
@@ -173,7 +177,8 @@ export async function POST(req: NextRequest) {
         type: 'item',
         itemName: initialItem.itemName,
         amount: initialItem.amount,
-        date: Number.isNaN(txDate.getTime()) ? new Date() : txDate,
+        date: safeDate,
+        weekday: getWeekdayName(safeDate),
       });
       const updated = await recalculateCustomerBalance(customer._id, shopId);
       if (updated) finalCustomer = updated;

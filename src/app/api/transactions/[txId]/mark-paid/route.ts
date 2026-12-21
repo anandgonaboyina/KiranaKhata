@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireShopGuard } from '@/lib/api-guards';
 import { Transaction } from '@/models/Transaction';
 import { recalculateCustomerBalance } from '@/lib/ledger-service';
+import { getWeekdayName } from '@/lib/utils';
 
 export async function POST(
   req: NextRequest,
@@ -52,6 +53,7 @@ export async function POST(
       itemName: `Paid: ${itemTx.itemName}`.slice(0, 120),
       amount: itemTx.amount,
       date: now,
+      weekday: getWeekdayName(now),
       settledItemId: itemTx._id,
     });
 

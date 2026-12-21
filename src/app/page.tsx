@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BookOpen, Globe, MessageCircle, ShieldCheck, WifiOff } from 'lucide-react';
 import { getSession } from '@/lib/auth';
+import { CustomerReturnRedirect } from '@/components/layout/CustomerReturnRedirect';
 
 export default async function HomePage() {
   const session = await getSession();
@@ -12,6 +13,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f6f8f6]">
+      <CustomerReturnRedirect />
       <header className="w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <div className="flex items-center gap-2.5">

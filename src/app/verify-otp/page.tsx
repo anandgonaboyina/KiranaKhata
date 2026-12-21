@@ -6,11 +6,14 @@ import { AuthCardLayout } from '@/components/layout/AuthCardLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useApp } from '@/components/layout/AppProvider';
+import { getAuthDict } from '@/lib/auth-i18n';
 
 function VerifyOtpForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { refreshProfile } = useApp();
+  const { refreshProfile, language } = useApp();
+  const a = getAuthDict(language);
+
   const [email, setEmail] = useState(params.get('email') || '');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
@@ -72,20 +75,17 @@ function VerifyOtpForm() {
   };
 
   return (
-    <AuthCardLayout
-      title="Verify Email"
-      subtitle="Enter the 6-digit OTP sent to your email address. Valid for 10 minutes."
-    >
+    <AuthCardLayout title={a.verifyTitle} subtitle={a.verifySubtitle}>
       <form onSubmit={handleVerify} className="space-y-4">
         <Input
-          label="Email Address"
+          label={a.emailLabel}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
         <Input
-          label="6-Digit OTP"
+          label={a.otpLabel}
           placeholder="••••••"
           inputMode="numeric"
           maxLength={6}
@@ -107,7 +107,7 @@ function VerifyOtpForm() {
         )}
 
         <Button type="submit" size="lg" fullWidth loading={loading}>
-          Verify & Continue
+          {a.verifyButton}
         </Button>
 
         <Button
@@ -116,7 +116,7 @@ function VerifyOtpForm() {
           disabled={cooldown > 0 || !email.trim()}
           onClick={handleResend}
         >
-          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+          {cooldown > 0 ? a.resendOtpIn(cooldown) : a.resendOtp}
         </Button>
       </form>
     </AuthCardLayout>

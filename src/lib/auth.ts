@@ -117,6 +117,8 @@ export function serializeShopProfile(shop: IShop, role: UserRole): ShopProfile {
     email: shop.email,
     phone: shop.phone || null,
     shopName: shop.shopName,
+    photoUrl: shop.photoUrl || null,
+    qrCodeUrl: shop.qrCodeUrl || null,
     preferredLanguage: shop.preferredLanguage || 'en',
     emailVerified: Boolean(shop.emailVerified),
     phoneVerified: Boolean(shop.phoneVerified && shop.phone),

@@ -13,6 +13,10 @@ export interface IShop extends Document {
   phone?: string;
   passwordHash: string;
   shopName: string;
+  photoUrl?: string | null;
+  photoPublicId?: string | null;
+  qrCodeUrl?: string | null;
+  qrCodePublicId?: string | null;
   preferredLanguage: Language;
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -68,6 +72,22 @@ const ShopSchema = new Schema<IShop>(
       required: true,
       trim: true,
       maxlength: 80,
+    },
+    photoUrl: {
+      type: String,
+      default: null,
+    },
+    photoPublicId: {
+      type: String,
+      default: null,
+    },
+    qrCodeUrl: {
+      type: String,
+      default: null,
+    },
+    qrCodePublicId: {
+      type: String,
+      default: null,
     },
     preferredLanguage: {
       type: String,

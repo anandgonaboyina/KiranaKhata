@@ -38,6 +38,24 @@ export function formatDateShort(value: string | Date, lang: Language = 'en'): st
   }).format(date);
 }
 
+export function getWeekdayName(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'long' }).format(date);
+}
+
+export function formatDateWithWeekday(value: string | Date, lang: Language = 'en'): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '—';
+  const locale = LOCALE_MAP[lang] || 'en-IN';
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 export function toInputDateValue(value?: string | Date): string {
   const d = value ? new Date(value) : new Date();
   if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);

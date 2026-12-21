@@ -17,6 +17,7 @@ import { buildUpiLink, buildWhatsAppLink, formatDateShort, formatINR } from '@/l
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { DynamicUpiQr } from '@/components/ui/DynamicUpiQr';
 
 export default function SubscriptionPage() {
   const { shop, billing, loadingAuth, language, refreshProfile } = useApp();
@@ -161,15 +162,23 @@ export default function SubscriptionPage() {
 
               <p className="text-xs text-slate-700 leading-relaxed">{t.upiInstructions}</p>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {hasUpi ? (
-                  <a
-                    href={upiHref}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    {t.renewEarlyUpi} · {formatINR(fee)}
-                  </a>
+                  <>
+                    <DynamicUpiQr
+                      upiId={billing.upiId}
+                      upiName={billing.upiName || 'KiranaKhata'}
+                      amount={fee}
+                      shopPhone={shop.phone}
+                    />
+                    <a
+                      href={upiHref}
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 transition-colors"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {t.renewEarlyUpi} · {formatINR(fee)}
+                    </a>
+                  </>
                 ) : (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900 text-center">
                     {t.upiNotConfigured}

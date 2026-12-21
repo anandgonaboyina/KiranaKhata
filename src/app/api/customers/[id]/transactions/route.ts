@@ -5,7 +5,7 @@ import { Customer } from '@/models/Customer';
 import { Transaction } from '@/models/Transaction';
 import { createTransactionSchema } from '@/lib/validators';
 import { recalculateCustomerBalance } from '@/lib/ledger-service';
-import { extractMongoDuplicateField } from '@/lib/utils';
+import { extractMongoDuplicateField, getWeekdayName } from '@/lib/utils';
 
 export async function POST(
   req: NextRequest,
@@ -76,6 +76,7 @@ export async function POST(
     }
 
     const txDate = date ? new Date(date) : new Date();
+    const safeDate = Number.isNaN(txDate.getTime()) ? new Date() : txDate;
     const tx = await Transaction.create({
       shopId,
       customerId: customer._id,
@@ -83,7 +84,8 @@ export async function POST(
       type,
       itemName,
       amount: Math.round(amount * 100) / 100,
-      date: Number.isNaN(txDate.getTime()) ? new Date() : txDate,
+      date: safeDate,
+      weekday: getWeekdayName(safeDate),
     });
 
     const updatedCustomer = await recalculateCustomerBalance(customer._id, shopId);
@@ -100,6 +102,7 @@ export async function POST(
           itemName: tx.itemName,
           amount: tx.amount,
           date: new Date(tx.date).toISOString(),
+          weekday: tx.weekday || getWeekdayName(tx.date),
           createdAt: new Date(tx.createdAt).toISOString(),
         },
         customer: updatedCustomer
@@ -108,6 +111,7 @@ export async function POST(
               shopId: String(updatedCustomer.shopId),
               name: updatedCustomer.name,
               phone: updatedCustomer.phone,
+              photoUrl: updatedCustomer.photoUrl || null,
               totalPending: updatedCustomer.totalPending,
               lastUpdatedAt: new Date(updatedCustomer.lastUpdatedAt).toISOString(),
               status: updatedCustomer.status,

@@ -4,7 +4,7 @@ import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Loader2, Pencil, Trash2 } from 'lucide-react';
 import type { Language, TransactionRecord } from '@/types';
 import { getDictionary } from '@/lib/i18n';
-import { formatDateShort, formatINR } from '@/lib/utils';
+import { formatDateShort, formatDateWithWeekday, formatINR } from '@/lib/utils';
 
 interface TransactionRowProps {
   tx: TransactionRecord;
@@ -64,8 +64,8 @@ export function TransactionRow({
               </span>
             )}
           </div>
-          <p className="text-xs font-medium text-slate-500 flex items-center gap-2">
-            <span>{formatDateShort(tx.date, language)}</span>
+          <p className="text-xs font-medium text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>{formatDateWithWeekday(tx.date, language)}</span>
             {isItemPaid && tx.paidAt && (
               <span className="text-emerald-700">· Paid {formatDateShort(tx.paidAt, language)}</span>
             )}

@@ -89,6 +89,7 @@ export default function DashboardPage() {
             shopId: 'offline',
             name: q.customerName || 'Offline Customer',
             phone: q.customerPhone || '',
+            photoUrl: null,
             totalPending: amt,
             lastUpdatedAt: q.createdAt,
             status: amt > 0 ? 'active' : 'paid',

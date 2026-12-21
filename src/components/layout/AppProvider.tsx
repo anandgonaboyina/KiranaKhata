@@ -11,6 +11,7 @@ import {
 } from '@/lib/offline-queue';
 import { CloudSavedModal } from '@/components/modals/CloudSavedModal';
 import { OfflinePaymentModal } from '@/components/modals/OfflinePaymentModal';
+import { AppSplashScreen } from '@/components/layout/AppSplashScreen';
 
 interface AppContextValue {
   shop: ShopProfile | null;
@@ -54,8 +55,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async (): Promise<ShopProfile | null> => {
+    // If completely offline, exit loading immediately so shopkeeper can add offline items
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setLoadingAuth(false);
+      return null;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 4500);
     try {
-      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      const res = await fetch('/api/auth/me', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
       if (!res.ok) {
         if (res.status === 401) {
           setShop(null);
@@ -78,6 +90,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return null;
     } finally {
+      window.clearTimeout(timeoutId);
       setLoadingAuth(false);
     }
   }, []);
@@ -215,6 +228,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         logout,
       }}
     >
+      <AppSplashScreen visible={loadingAuth} isOffline={!isOnline} />
       {children}
       <CloudSavedModal
         open={cloudSavedOpen}

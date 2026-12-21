@@ -4,6 +4,7 @@ import { Customer } from '@/models/Customer';
 import { Shop } from '@/models/Shop';
 import { Transaction } from '@/models/Transaction';
 import { isValidIndianPhone, normalizeIndianPhone } from '@/lib/validators';
+import { getWeekdayName } from '@/lib/utils';
 import type { PublicCustomerShopBalance } from '@/types';
 
 export async function GET(req: NextRequest) {
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     const customerDocs = await Customer.find({ phone })
       .sort({ totalPending: -1, lastUpdatedAt: -1 })
       .limit(25)
-      .select('shopId name phone totalPending status lastUpdatedAt deleteAt');
+      .select('shopId name phone photoUrl totalPending status lastUpdatedAt deleteAt');
 
     if (customerDocs.length === 0) {
       return NextResponse.json({
@@ -36,17 +37,27 @@ export async function GET(req: NextRequest) {
     const customerIds = customerDocs.map((c) => c._id);
 
     const [shops, transactions] = await Promise.all([
-      Shop.find({ _id: { $in: shopIds } }).select('shopName preferredLanguage'),
+      Shop.find({ _id: { $in: shopIds } }).select('shopName photoUrl qrCodeUrl preferredLanguage'),
       Transaction.find({ customerId: { $in: customerIds } })
         .sort({ date: -1, createdAt: -1 })
         .limit(500)
-        .select('customerId type itemName amount date isPaid'),
+        .select('customerId type itemName amount date weekday isPaid'),
     ]);
 
-    const shopMap = new Map<string, { shopName: string; preferredLanguage: PublicCustomerShopBalance['shopLanguage'] }>();
+    const shopMap = new Map<
+      string,
+      {
+        shopName: string;
+        shopPhotoUrl: string | null;
+        shopQrCodeUrl: string | null;
+        preferredLanguage: PublicCustomerShopBalance['shopLanguage'];
+      }
+    >();
     for (const s of shops) {
       shopMap.set(String(s._id), {
         shopName: s.shopName,
+        shopPhotoUrl: s.photoUrl || null,
+        shopQrCodeUrl: s.qrCodeUrl || null,
         preferredLanguage: s.preferredLanguage || 'en',
       });
     }
@@ -62,6 +73,7 @@ export async function GET(req: NextRequest) {
           itemName: tx.itemName,
           amount: tx.amount,
           date: new Date(tx.date).toISOString(),
+          weekday: tx.weekday || getWeekdayName(tx.date),
           isPaid: Boolean(tx.isPaid),
         });
         txByCustomer.set(key, list);
@@ -71,13 +83,18 @@ export async function GET(req: NextRequest) {
     const records: PublicCustomerShopBalance[] = customerDocs.map((c) => {
       const sInfo = shopMap.get(String(c.shopId)) || {
         shopName: 'Kirana Shop',
+        shopPhotoUrl: null,
+        shopQrCodeUrl: null,
         preferredLanguage: 'en' as const,
       };
       return {
         shopId: String(c.shopId),
         shopName: sInfo.shopName,
+        shopPhotoUrl: sInfo.shopPhotoUrl,
+        shopQrCodeUrl: sInfo.shopQrCodeUrl,
         shopLanguage: sInfo.preferredLanguage,
         customerName: c.name,
+        customerPhotoUrl: c.photoUrl || null,
         totalPending: Math.round((c.totalPending || 0) * 100) / 100,
         status: c.status,
         lastUpdatedAt: c.lastUpdatedAt

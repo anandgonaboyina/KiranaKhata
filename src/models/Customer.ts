@@ -5,6 +5,8 @@ export interface ICustomer extends Document {
   shopId: Types.ObjectId;
   name: string;
   phone: string;
+  photoUrl?: string | null;
+  photoPublicId?: string | null;
   totalPending: number;
   lastUpdatedAt: Date;
   status: CustomerStatus;
@@ -32,6 +34,14 @@ const CustomerSchema = new Schema<ICustomer>(
       required: true,
       trim: true,
       index: true,
+    },
+    photoUrl: {
+      type: String,
+      default: null,
+    },
+    photoPublicId: {
+      type: String,
+      default: null,
     },
     totalPending: {
       type: Number,

@@ -9,6 +9,7 @@ export interface ITransaction extends Document {
   itemName: string;
   amount: number;
   date: Date;
+  weekday?: string | null;
   isPaid: boolean;
   paidAt: Date | null;
   settledByTxId: Types.ObjectId | null;
@@ -60,6 +61,11 @@ const TransactionSchema = new Schema<ITransaction>(
       type: Date,
       required: true,
       default: Date.now,
+    },
+    weekday: {
+      type: String,
+      default: null,
+      trim: true,
     },
     isPaid: {
       type: Boolean,

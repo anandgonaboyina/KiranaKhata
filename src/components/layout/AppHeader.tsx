@@ -9,6 +9,7 @@ import {
   Globe,
   LogOut,
   Menu,
+  QrCode,
   Settings,
   ShieldCheck,
   User,
@@ -19,6 +20,7 @@ import {
 import { useApp } from '@/components/layout/AppProvider';
 import { getDictionary, LANGUAGES, PRIMARY_LANGUAGES } from '@/lib/i18n';
 import { LanguagePickerModal } from '@/components/modals/LanguagePickerModal';
+import { ShopQrModal } from '@/components/modals/ShopQrModal';
 import { cn } from '@/lib/utils';
 
 export function AppHeader() {
@@ -26,6 +28,7 @@ export function AppHeader() {
   const { shop, language, setLanguage, isOnline, logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const t = getDictionary(language);
   const isExtraLangActive = !PRIMARY_LANGUAGES.some((l) => l.code === language);
   const currentLangMeta = LANGUAGES.find((l) => l.code === language);
@@ -86,6 +89,19 @@ export function AppHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* Instant Shop Payment QR button */}
+          {shop?.qrCodeUrl && (
+            <button
+              type="button"
+              onClick={() => setQrOpen(true)}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+              title="Show My Payment QR"
+            >
+              <QrCode className="h-4 w-4" />
+              <span className="hidden sm:inline">My QR</span>
+            </button>
+          )}
+
           {/* Online/Offline status pill */}
           <span
             className={cn(
@@ -244,6 +260,13 @@ export function AppHeader() {
         value={language}
         onSelect={setLanguage}
         onClose={() => setLangModalOpen(false)}
+      />
+
+      <ShopQrModal
+        open={qrOpen}
+        qrUrl={shop?.qrCodeUrl || null}
+        shopName={shop?.shopName || 'Shop'}
+        onClose={() => setQrOpen(false)}
       />
     </header>
   );
