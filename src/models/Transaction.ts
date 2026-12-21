@@ -1,0 +1,93 @@
+import mongoose, { Schema, type Document, type Model, type Types } from 'mongoose';
+import type { TransactionType } from '@/types';
+
+export interface ITransaction extends Document {
+  shopId: Types.ObjectId;
+  customerId: Types.ObjectId;
+  clientTxId: string;
+  type: TransactionType;
+  itemName: string;
+  amount: number;
+  date: Date;
+  isPaid: boolean;
+  paidAt: Date | null;
+  settledByTxId: Types.ObjectId | null;
+  settledItemId: Types.ObjectId | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const TransactionSchema = new Schema<ITransaction>(
+  {
+    shopId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Shop',
+      required: true,
+      index: true,
+    },
+    customerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Customer',
+      required: true,
+      index: true,
+    },
+    clientTxId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ['item', 'payment'],
+      required: true,
+    },
+    itemName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120,
+    },
+    amount: {
+      type: Number,
+      required: true,
+      validate: {
+        validator: (value: number) => typeof value === 'number' && Number.isFinite(value) && value > 0,
+        message: 'Amount must be strictly greater than 0',
+      },
+    },
+    date: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+    isPaid: {
+      type: Boolean,
+      default: false,
+    },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
+    settledByTxId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Transaction',
+      default: null,
+    },
+    settledItemId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Transaction',
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+    collection: 'transactions',
+  }
+);
+
+TransactionSchema.index({ customerId: 1, date: -1 });
+
+export const Transaction: Model<ITransaction> =
+  mongoose.models.Transaction ||
+  mongoose.model<ITransaction>('Transaction', TransactionSchema);

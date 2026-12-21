@@ -1,0 +1,160 @@
+import { Types } from 'mongoose';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireShopGuard } from '@/lib/api-guards';
+import { Customer } from '@/models/Customer';
+import { Transaction } from '@/models/Transaction';
+import { updateCustomerSchema } from '@/lib/validators';
+import { extractMongoDuplicateField } from '@/lib/utils';
+
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const guard = await requireShopGuard(req, { requireActiveSubscription: true });
+    if (!guard.ok) return guard.response;
+
+    const { id } = await context.params;
+    if (!Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid customer ID' }, { status: 400 });
+    }
+
+    const shopId = guard.ctx.shop._id;
+    const customer = await Customer.findOne({ _id: id, shopId });
+    if (!customer) {
+      return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+    }
+
+    const transactions = await Transaction.find({ customerId: customer._id, shopId })
+      .sort({ date: -1, createdAt: -1 })
+      .limit(500);
+
+    return NextResponse.json({
+      customer: {
+        id: String(customer._id),
+        shopId: String(customer.shopId),
+        name: customer.name,
+        phone: customer.phone,
+        totalPending: customer.totalPending || 0,
+        lastUpdatedAt: new Date(customer.lastUpdatedAt).toISOString(),
+        status: customer.status,
+        deleteAt: customer.deleteAt ? new Date(customer.deleteAt).toISOString() : null,
+        createdAt: new Date(customer.createdAt).toISOString(),
+      },
+      transactions: transactions.map((tx) => ({
+        id: String(tx._id),
+        shopId: String(tx.shopId),
+        customerId: String(tx.customerId),
+        clientTxId: tx.clientTxId,
+        type: tx.type,
+        itemName: tx.itemName,
+        amount: tx.amount,
+        date: new Date(tx.date).toISOString(),
+        isPaid: Boolean(tx.isPaid),
+        paidAt: tx.paidAt ? new Date(tx.paidAt).toISOString() : null,
+        settledByTxId: tx.settledByTxId ? String(tx.settledByTxId) : null,
+        settledItemId: tx.settledItemId ? String(tx.settledItemId) : null,
+        createdAt: new Date(tx.createdAt).toISOString(),
+      })),
+    });
+  } catch (err) {
+    console.error('[customers/[id] GET]', err);
+    return NextResponse.json({ error: 'Failed to load customer' }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const guard = await requireShopGuard(req, { requireActiveSubscription: true });
+    if (!guard.ok) return guard.response;
+
+    const { id } = await context.params;
+    if (!Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid customer ID' }, { status: 400 });
+    }
+
+    const raw = await req.json().catch(() => null);
+    const parsed = updateCustomerSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid customer details' },
+        { status: 400 }
+      );
+    }
+
+    const shopId = guard.ctx.shop._id;
+    const { name, phone } = parsed.data;
+
+    const conflict = await Customer.findOne({ shopId, phone, _id: { $ne: id } });
+    if (conflict) {
+      return NextResponse.json(
+        { error: `Another customer (${conflict.name}) already uses ${phone}.` },
+        { status: 409 }
+      );
+    }
+
+    const updated = await Customer.findOneAndUpdate(
+      { _id: id, shopId },
+      { $set: { name, phone, lastUpdatedAt: new Date() } },
+      { new: true }
+    );
+    if (!updated) {
+      return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      customer: {
+        id: String(updated._id),
+        shopId: String(updated.shopId),
+        name: updated.name,
+        phone: updated.phone,
+        totalPending: updated.totalPending || 0,
+        lastUpdatedAt: new Date(updated.lastUpdatedAt).toISOString(),
+        status: updated.status,
+        deleteAt: updated.deleteAt ? new Date(updated.deleteAt).toISOString() : null,
+        createdAt: new Date(updated.createdAt).toISOString(),
+      },
+    });
+  } catch (err) {
+    if (extractMongoDuplicateField(err) === 'phone') {
+      return NextResponse.json(
+        { error: 'Another customer already uses this phone number.' },
+        { status: 409 }
+      );
+    }
+    console.error('[customers/[id] PATCH]', err);
+    return NextResponse.json({ error: 'Failed to update customer' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const guard = await requireShopGuard(req, { requireActiveSubscription: true });
+    if (!guard.ok) return guard.response;
+
+    const { id } = await context.params;
+    if (!Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid customer ID' }, { status: 400 });
+    }
+
+    const shopId = guard.ctx.shop._id;
+    const customer = await Customer.findOneAndDelete({ _id: id, shopId });
+    if (!customer) {
+      return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+    }
+
+    await Transaction.deleteMany({ customerId: customer._id, shopId });
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('[customers/[id] DELETE]', err);
+    return NextResponse.json({ error: 'Failed to delete customer' }, { status: 500 });
+  }
+}
