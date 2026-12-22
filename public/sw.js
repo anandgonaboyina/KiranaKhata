@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'kiranakhata-static-v3';
+const STATIC_CACHE = 'kiranakhata-static-v4';
 const MEDIA_CACHE = 'kiranakhata-media-v1';
 
 const IS_LOCALHOST =
@@ -24,8 +24,9 @@ const STATIC_ASSETS = [
   '/login',
   '/check-balance',
   '/manifest.webmanifest',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
