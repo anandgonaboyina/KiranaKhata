@@ -36,7 +36,7 @@ async function waitForActiveServiceWorker(timeoutMs = 3500): Promise<ServiceWork
 
 export async function subscribeBrowserToPush(): Promise<
   | { ok: true; subscription: PushSubscriptionJSON }
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; denied?: boolean }
 > {
   if (!isPushSupported()) {
     return { ok: false, reason: 'Notifications are not supported on this browser.' };
@@ -47,18 +47,28 @@ export async function subscribeBrowserToPush(): Promise<
     return { ok: false, reason: 'Push alerts are not configured on this server yet.' };
   }
 
-  // Prevent infinite spinner in dev mode where /sw.js is intentionally not registered
-  const registration = await waitForActiveServiceWorker(3000);
-  if (!registration) {
+  // Trigger Notification.requestPermission() FIRST directly inside the user click gesture
+  // so mobile Chrome & iOS Safari always show the native Allow/Block popup.
+  let permission: NotificationPermission = Notification.permission;
+  if (permission === 'default') {
+    permission = await Notification.requestPermission();
+  }
+  if (permission !== 'granted') {
     return {
       ok: false,
-      reason: 'Push alerts are active in production / installed PWA (run build + start or open deployed site).',
+      reason: 'Notification permission was blocked.',
+      denied: permission === 'denied',
     };
   }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') {
-    return { ok: false, reason: 'Notification permission was blocked.' };
+  // Prevent infinite spinner in dev mode where /sw.js is intentionally not registered
+  const registration = await waitForActiveServiceWorker(3500);
+  if (!registration) {
+    return {
+      ok: false,
+      reason:
+        'Push alerts activate in production / installed PWA (run build + start or open deployed site).',
+    };
   }
 
   try {

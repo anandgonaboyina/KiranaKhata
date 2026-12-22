@@ -25,6 +25,7 @@ import { PhotoLightboxModal } from '@/components/modals/PhotoLightboxModal';
 import { ShopQrModal } from '@/components/modals/ShopQrModal';
 import { LanguagePickerModal } from '@/components/modals/LanguagePickerModal';
 import { PushAlertToggle } from '@/components/ui/PushAlertToggle';
+import { EnableAlertsBanner } from '@/components/ui/EnableAlertsBanner';
 import {
   CUSTOMER_CACHE_KEY,
   CUSTOMER_PHONE_KEY,
@@ -253,6 +254,15 @@ function CheckBalanceContent() {
           </div>
         </div>
       </header>
+
+      {activeRecord && activePhone && (
+        <EnableAlertsBanner
+          mode="customer"
+          language={language}
+          customerId={activeRecord.customerId}
+          customerPhone={activePhone}
+        />
+      )}
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:py-8 space-y-5">
         {/* Search card (hidden if already viewing active cached phone, with compact bar instead) */}

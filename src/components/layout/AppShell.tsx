@@ -5,6 +5,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { AppFooter } from '@/components/layout/AppFooter';
 import { PreExpiryBanner } from '@/components/layout/PreExpiryBanner';
 import { OfflineSyncBar } from '@/components/layout/OfflineSyncBar';
+import { EnableAlertsBanner } from '@/components/ui/EnableAlertsBanner';
 import { useApp } from '@/components/layout/AppProvider';
 import { SubscriptionExpiredModal } from '@/components/modals/SubscriptionExpiredModal';
 
@@ -32,6 +33,9 @@ export function AppShell({ children, allowWhenExpired = false }: AppShellProps) 
       <AppHeader />
       <PreExpiryBanner />
       <OfflineSyncBar />
+      {shop && shop.role !== 'admin' && (
+        <EnableAlertsBanner mode="shop" language={shop.preferredLanguage || 'en'} />
+      )}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:py-6">
         {children}
       </main>
