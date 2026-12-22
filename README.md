@@ -18,6 +18,16 @@ A minimal, mobile-first, multi-language (**English / తెలుగు / हि
    - `BREVO_SENDER_EMAIL` — Verified sender email in Brevo
    - `BREVO_SENDER_NAME` — `KiranaKhata`
    - `DEFAULT_ADMIN_PHONE` — Server-only fallback admin phone number (never prefix with `NEXT_PUBLIC_`)
+   - `DEFAULT_ADMIN_PASSWORD` — Server-only default admin password
+   - `CLOUDINARY_URL` — Optional Cloudinary connection string for customer/shop/QR photos
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` *(optional)* — Public key for ₹0 Web Push alerts
+   - `VAPID_PRIVATE_KEY` *(optional)* — Private key for ₹0 Web Push alerts (keep strictly server-side)
+   - `VAPID_SUBJECT` *(optional)* — e.g., `mailto:you@example.com`
+
+   Generate VAPID keys anytime with:
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
 
 3. **Run development server**
    ```bash

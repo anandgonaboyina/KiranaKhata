@@ -16,7 +16,11 @@ function serializeCustomer(c: ICustomer) {
     totalPending: c.totalPending || 0,
     lastUpdatedAt: c.lastUpdatedAt ? new Date(c.lastUpdatedAt).toISOString() : new Date().toISOString(),
     status: c.status,
-    deleteAt: c.deleteAt ? new Date(c.deleteAt).toISOString() : null,
+    lastSettledAt: c.lastSettledAt ? new Date(c.lastSettledAt).toISOString() : null,
+    settlementHistory: (c.settlementHistory || []).slice(-5).reverse().map((s) => ({
+      amount: s.amount,
+      settledAt: new Date(s.settledAt).toISOString(),
+    })),
     createdAt: c.createdAt ? new Date(c.createdAt).toISOString() : new Date().toISOString(),
   };
 }
@@ -164,7 +168,6 @@ export async function POST(req: NextRequest) {
       totalPending: 0,
       status: initialItem ? 'active' : 'paid',
       lastUpdatedAt: new Date(),
-      deleteAt: initialItem ? undefined : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
     let finalCustomer: ICustomer = customer;
     isNew = true;

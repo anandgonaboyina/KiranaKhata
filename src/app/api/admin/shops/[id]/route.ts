@@ -6,6 +6,7 @@ import { adminShopActionSchema } from '@/lib/validators';
 import { getAdminConfigServer } from '@/lib/admin-config';
 import { computeDaysRemaining } from '@/lib/utils';
 import { isShopExpired } from '@/lib/auth';
+import { sendShopPush } from '@/lib/web-push';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -89,6 +90,17 @@ export async function PATCH(
     }
 
     await shop.save();
+
+    if (action.action === 'mark_paid' || action.action === 'extend_days') {
+      const daysAdded = action.days || 30;
+      void sendShopPush(String(shop._id), {
+        title: 'KiranaKhata Plan Updated',
+        body: `Your shop plan has been extended by +${daysAdded} days. Thank you!`,
+        url: '/subscription',
+        tag: `kk-plan-${String(shop._id)}`,
+        renotify: true,
+      });
+    }
 
     const expired = isShopExpired(shop);
     const expiresAtIso = new Date(shop.subscriptionExpiresAt).toISOString();

@@ -80,7 +80,16 @@ export async function PATCH(
             id: String(updatedCustomer._id),
             totalPending: updatedCustomer.totalPending,
             status: updatedCustomer.status,
-            deleteAt: updatedCustomer.deleteAt ? new Date(updatedCustomer.deleteAt).toISOString() : null,
+            lastSettledAt: updatedCustomer.lastSettledAt
+              ? new Date(updatedCustomer.lastSettledAt).toISOString()
+              : null,
+            settlementHistory: (updatedCustomer.settlementHistory || [])
+              .slice(-5)
+              .reverse()
+              .map((s) => ({
+                amount: s.amount,
+                settledAt: new Date(s.settledAt).toISOString(),
+              })),
             lastUpdatedAt: new Date(updatedCustomer.lastUpdatedAt).toISOString(),
           }
         : null,
@@ -129,7 +138,16 @@ export async function DELETE(
             id: String(updatedCustomer._id),
             totalPending: updatedCustomer.totalPending,
             status: updatedCustomer.status,
-            deleteAt: updatedCustomer.deleteAt ? new Date(updatedCustomer.deleteAt).toISOString() : null,
+            lastSettledAt: updatedCustomer.lastSettledAt
+              ? new Date(updatedCustomer.lastSettledAt).toISOString()
+              : null,
+            settlementHistory: (updatedCustomer.settlementHistory || [])
+              .slice(-5)
+              .reverse()
+              .map((s) => ({
+                amount: s.amount,
+                settledAt: new Date(s.settledAt).toISOString(),
+              })),
             lastUpdatedAt: new Date(updatedCustomer.lastUpdatedAt).toISOString(),
           }
         : null,

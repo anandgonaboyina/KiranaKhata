@@ -45,6 +45,11 @@ export interface PublicBillingInfo {
   updatedAt?: string;
 }
 
+export interface SettlementHistoryEntry {
+  amount: number;
+  settledAt: string;
+}
+
 export interface CustomerSummary {
   id: string;
   shopId: string;
@@ -54,7 +59,10 @@ export interface CustomerSummary {
   totalPending: number;
   lastUpdatedAt: string;
   status: CustomerStatus;
-  deleteAt: string | null;
+  lastSettledAt?: string | null;
+  settlementHistory?: SettlementHistoryEntry[];
+  deleteAt?: string | null;
+  lastReminderSentAt?: string | null;
   createdAt: string;
 }
 
@@ -131,12 +139,15 @@ export interface PublicCustomerShopBalance {
   shopPhotoUrl: string | null;
   shopQrCodeUrl: string | null;
   shopLanguage: Language;
+  customerId: string;
   customerName: string;
   customerPhotoUrl: string | null;
   totalPending: number;
   status: CustomerStatus;
   lastUpdatedAt: string;
-  deleteAt: string | null;
+  lastSettledAt?: string | null;
+  settlementHistory?: SettlementHistoryEntry[];
+  deleteAt?: string | null;
   transactions: {
     id: string;
     type: TransactionType;

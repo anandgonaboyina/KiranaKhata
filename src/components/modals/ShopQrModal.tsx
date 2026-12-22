@@ -24,23 +24,51 @@ export function ShopQrModal({
   const [mounted, setMounted] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  const [resolvedSrc, setResolvedSrc] = useState<string | null>(qrUrl);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!open || !qrUrl || !mounted) return null;
+  useEffect(() => {
+    if (!qrUrl) {
+      setResolvedSrc(null);
+      return;
+    }
+    // Use offline DataURL cache automatically when offline so My QR always renders
+    if (typeof window !== 'undefined' && !navigator.onLine) {
+      const localQr = window.localStorage.getItem('kk_shop_qr_dataurl');
+      if (localQr) {
+        setResolvedSrc(localQr);
+        return;
+      }
+    }
+    setResolvedSrc(qrUrl);
+  }, [qrUrl, open]);
+
+  if (!open || !resolvedSrc || !mounted) return null;
 
   const handleDownload = async () => {
+    const targetSrc = resolvedSrc || qrUrl;
+    if (!targetSrc) return;
     setDownloading(true);
     try {
-      const res = await fetch(qrUrl, { mode: 'cors' });
+      const safeName = shopName.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'Shop';
+      if (targetSrc.startsWith('data:')) {
+        const a = document.createElement('a');
+        a.href = targetSrc;
+        a.download = `${safeName}_Payment_QR.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      const res = await fetch(targetSrc, { mode: 'cors' });
       if (!res.ok) throw new Error('Download failed');
       const blob = await res.blob();
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objUrl;
-      const safeName = shopName.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'Shop';
       a.download = `${safeName}_Payment_QR.jpg`;
       document.body.appendChild(a);
       a.click();
@@ -97,8 +125,15 @@ export function ShopQrModal({
               title="Tap to view full screen"
             >
               <img
-                src={qrUrl}
+                src={resolvedSrc}
                 alt={`${shopName} Payment QR`}
+                onError={() => {
+                  const localQr =
+                    typeof window !== 'undefined'
+                      ? window.localStorage.getItem('kk_shop_qr_dataurl')
+                      : null;
+                  if (localQr && localQr !== resolvedSrc) setResolvedSrc(localQr);
+                }}
                 className="max-h-[52dvh] w-auto max-w-full rounded-xl object-contain bg-white"
               />
             </button>
@@ -132,7 +167,7 @@ export function ShopQrModal({
       )}
 
       <PhotoLightboxModal
-        src={fullOpen ? qrUrl : null}
+        src={fullOpen ? resolvedSrc : null}
         alt={`${shopName} Payment QR`}
         onClose={() => setFullOpen(false)}
       />

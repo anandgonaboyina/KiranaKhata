@@ -4,8 +4,15 @@ import { requireShopGuard } from '@/lib/api-guards';
 import { Customer } from '@/models/Customer';
 import { Transaction } from '@/models/Transaction';
 import { createTransactionSchema } from '@/lib/validators';
-import { recalculateCustomerBalance } from '@/lib/ledger-service';
+import {
+  recalculateCustomerBalance,
+  recalculateCustomerBalanceWithMeta,
+} from '@/lib/ledger-service';
 import { extractMongoDuplicateField, getWeekdayName } from '@/lib/utils';
+import {
+  sendCustomerGroupedItemPush,
+  sendCustomerSettlementPush,
+} from '@/lib/web-push';
 
 export async function POST(
   req: NextRequest,
@@ -68,7 +75,13 @@ export async function POST(
               totalPending: freshCustomer.totalPending,
               lastUpdatedAt: new Date(freshCustomer.lastUpdatedAt).toISOString(),
               status: freshCustomer.status,
-              deleteAt: freshCustomer.deleteAt ? new Date(freshCustomer.deleteAt).toISOString() : null,
+              lastSettledAt: freshCustomer.lastSettledAt
+                ? new Date(freshCustomer.lastSettledAt).toISOString()
+                : null,
+              settlementHistory: (freshCustomer.settlementHistory || []).slice(-5).reverse().map((s) => ({
+                amount: s.amount,
+                settledAt: new Date(s.settledAt).toISOString(),
+              })),
               createdAt: new Date(freshCustomer.createdAt).toISOString(),
             }
           : null,
@@ -90,7 +103,28 @@ export async function POST(
       weekday: getWeekdayName(safeDate),
     });
 
-    const updatedCustomer = await recalculateCustomerBalance(customer._id, shopId);
+    const { customer: updatedCustomer, justSettledAmount } =
+      await recalculateCustomerBalanceWithMeta(customer._id, shopId);
+
+    // Fire grouped item push OR full-payment settlement push (never spam!)
+    if (type === 'item' && updatedCustomer) {
+      void sendCustomerGroupedItemPush({
+        customerId: String(customer._id),
+        shopName: guard.ctx.shop.shopName,
+        customerPhone: customer.phone,
+        addedCount: 1,
+        totalPending: updatedCustomer.totalPending,
+        language: guard.ctx.shop.preferredLanguage || 'en',
+      });
+    } else if (type === 'payment' && justSettledAmount && justSettledAmount > 0) {
+      void sendCustomerSettlementPush({
+        customerId: String(customer._id),
+        shopName: guard.ctx.shop.shopName,
+        customerPhone: customer.phone,
+        settledAmount: justSettledAmount,
+        language: guard.ctx.shop.preferredLanguage || 'en',
+      });
+    }
 
     return NextResponse.json(
       {
@@ -119,9 +153,16 @@ export async function POST(
               totalPending: updatedCustomer.totalPending,
               lastUpdatedAt: new Date(updatedCustomer.lastUpdatedAt).toISOString(),
               status: updatedCustomer.status,
-              deleteAt: updatedCustomer.deleteAt
-                ? new Date(updatedCustomer.deleteAt).toISOString()
+              lastSettledAt: updatedCustomer.lastSettledAt
+                ? new Date(updatedCustomer.lastSettledAt).toISOString()
                 : null,
+              settlementHistory: (updatedCustomer.settlementHistory || [])
+                .slice(-5)
+                .reverse()
+                .map((s) => ({
+                  amount: s.amount,
+                  settledAt: new Date(s.settledAt).toISOString(),
+                })),
               createdAt: new Date(updatedCustomer.createdAt).toISOString(),
             }
           : null,

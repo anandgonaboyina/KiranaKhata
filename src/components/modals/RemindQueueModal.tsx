@@ -62,6 +62,8 @@ export function RemindQueueModal({
       customerName: current.customer.name,
       totalPending: current.customer.totalPending,
       transactions: current.transactions,
+      lastSettledAt: current.customer.lastSettledAt,
+      lastSettlement: current.customer.settlementHistory?.[0] || null,
     });
     const url = buildWhatsAppLink(current.customer.phone, msg);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -77,6 +79,8 @@ export function RemindQueueModal({
       customerName: current.customer.name,
       totalPending: current.customer.totalPending,
       transactions: current.transactions,
+      lastSettledAt: current.customer.lastSettledAt,
+      lastSettlement: current.customer.settlementHistory?.[0] || null,
     });
     window.location.href = buildSmsLink(current.customer.phone, msg);
     setSentCount((c) => c + 1);

@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     const customerDocs = await Customer.find({ phone })
       .sort({ totalPending: -1, lastUpdatedAt: -1 })
       .limit(25)
-      .select('shopId name phone photoUrl totalPending status lastUpdatedAt deleteAt');
+      .select('shopId name phone photoUrl totalPending status lastUpdatedAt lastSettledAt settlementHistory');
 
     if (customerDocs.length === 0) {
       return NextResponse.json({
@@ -38,10 +38,10 @@ export async function GET(req: NextRequest) {
 
     const [shops, transactions] = await Promise.all([
       Shop.find({ _id: { $in: shopIds } }).select('shopName phone photoUrl qrCodeUrl preferredLanguage'),
-      Transaction.find({ customerId: { $in: customerIds } })
+      Transaction.find({ customerId: { $in: customerIds }, deleteAt: { $exists: false } })
         .sort({ date: -1, createdAt: -1 })
         .limit(500)
-        .select('customerId type itemName quantity unitPrice amount date weekday isPaid'),
+        .select('customerId type itemName quantity unitPrice amount date weekday isPaid createdAt'),
     ]);
 
     const shopMap = new Map<
@@ -99,6 +99,7 @@ export async function GET(req: NextRequest) {
         shopPhotoUrl: sInfo.shopPhotoUrl,
         shopQrCodeUrl: sInfo.shopQrCodeUrl,
         shopLanguage: sInfo.preferredLanguage,
+        customerId: String(c._id),
         customerName: c.name,
         customerPhotoUrl: c.photoUrl || null,
         totalPending: Math.round((c.totalPending || 0) * 100) / 100,
@@ -106,7 +107,11 @@ export async function GET(req: NextRequest) {
         lastUpdatedAt: c.lastUpdatedAt
           ? new Date(c.lastUpdatedAt).toISOString()
           : new Date().toISOString(),
-        deleteAt: c.deleteAt ? new Date(c.deleteAt).toISOString() : null,
+        lastSettledAt: c.lastSettledAt ? new Date(c.lastSettledAt).toISOString() : null,
+        settlementHistory: (c.settlementHistory || []).slice(-5).reverse().map((s) => ({
+          amount: s.amount,
+          settledAt: new Date(s.settledAt).toISOString(),
+        })),
         transactions: txByCustomer.get(String(c._id)) || [],
       };
     });

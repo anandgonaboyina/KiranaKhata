@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DynamicUpiQr } from '@/components/ui/DynamicUpiQr';
+import { PushAlertToggle } from '@/components/ui/PushAlertToggle';
 
 export default function SubscriptionPage() {
   const { shop, billing, loadingAuth, language, refreshProfile } = useApp();
@@ -62,12 +63,15 @@ export default function SubscriptionPage() {
   return (
     <AppShell allowWhenExpired>
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-extrabold text-slate-900">{t.subTitle}</h1>
-          <Button variant="outline" size="sm" loading={checking} onClick={handleRecheck}>
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <PushAlertToggle mode="shop" label="Enable Alerts" />
+            <Button variant="outline" size="sm" loading={checking} onClick={handleRecheck}>
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {loadingAuth || !shop || !billing ? (

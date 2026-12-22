@@ -101,6 +101,30 @@ export const createTransactionSchema = z.object({
   date: z.string().optional(),
 });
 
+export const batchItemsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        clientTxId: z.string().trim().min(6).max(100),
+        itemName: z.string().trim().min(1).max(120),
+        quantity: z.number().finite().positive().default(1),
+        unitPrice: z.number().finite().positive(),
+        amount: z.number().finite().positive(),
+        date: z.string().optional(),
+      })
+    )
+    .min(1, 'Add at least one item')
+    .max(50, 'Maximum 50 items per batch'),
+});
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url(),
+  keys: z.object({
+    p256dh: z.string().min(10),
+    auth: z.string().min(6),
+  }),
+});
+
 export const updateTransactionSchema = z.object({
   itemName: z.string().trim().min(1).max(120).optional(),
   quantity: z.number().finite().positive().optional(),

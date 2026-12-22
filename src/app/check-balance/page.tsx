@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { PhotoLightboxModal } from '@/components/modals/PhotoLightboxModal';
 import { ShopQrModal } from '@/components/modals/ShopQrModal';
 import { LanguagePickerModal } from '@/components/modals/LanguagePickerModal';
+import { PushAlertToggle } from '@/components/ui/PushAlertToggle';
 import {
   CUSTOMER_CACHE_KEY,
   CUSTOMER_PHONE_KEY,
@@ -516,6 +517,22 @@ function CheckBalanceContent() {
                     </div>
                   </div>
                 )}
+
+                {/* Customer Push Bill Alerts toggle + Last Full Paid proof */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <PushAlertToggle
+                    mode="customer"
+                    customerId={activeRecord.customerId}
+                    customerPhone={activePhone || phone}
+                    label="Enable Bill Alerts"
+                  />
+                  {activeRecord.settlementHistory?.[0] && (
+                    <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
+                      Last Full Paid: {formatINR(activeRecord.settlementHistory[0].amount)} ·{' '}
+                      {formatDateShort(activeRecord.settlementHistory[0].settledAt, language)}
+                    </span>
+                  )}
+                </div>
 
                 {/* Shop Payment QR button (when shop uploaded a QR code) */}
                 {activeRecord.shopQrCodeUrl && (

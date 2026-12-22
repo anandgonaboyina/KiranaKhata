@@ -26,7 +26,12 @@ export async function GET(
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
 
-    const transactions = await Transaction.find({ customerId: customer._id, shopId })
+    const txFilter: Record<string, unknown> = {
+      customerId: customer._id,
+      shopId,
+      deleteAt: { $exists: false },
+    };
+    const transactions = await Transaction.find(txFilter)
       .sort({ date: -1, createdAt: -1 })
       .limit(500);
 
@@ -40,7 +45,14 @@ export async function GET(
         totalPending: customer.totalPending || 0,
         lastUpdatedAt: new Date(customer.lastUpdatedAt).toISOString(),
         status: customer.status,
-        deleteAt: customer.deleteAt ? new Date(customer.deleteAt).toISOString() : null,
+        lastSettledAt: customer.lastSettledAt ? new Date(customer.lastSettledAt).toISOString() : null,
+        settlementHistory: (customer.settlementHistory || []).slice(-5).reverse().map((s) => ({
+          amount: s.amount,
+          settledAt: new Date(s.settledAt).toISOString(),
+        })),
+        lastReminderSentAt: customer.lastReminderSentAt
+          ? new Date(customer.lastReminderSentAt).toISOString()
+          : null,
         createdAt: new Date(customer.createdAt).toISOString(),
       },
       transactions: transactions.map((tx) => ({
@@ -121,7 +133,11 @@ export async function PATCH(
         totalPending: updated.totalPending || 0,
         lastUpdatedAt: new Date(updated.lastUpdatedAt).toISOString(),
         status: updated.status,
-        deleteAt: updated.deleteAt ? new Date(updated.deleteAt).toISOString() : null,
+        lastSettledAt: updated.lastSettledAt ? new Date(updated.lastSettledAt).toISOString() : null,
+        settlementHistory: (updated.settlementHistory || []).slice(-5).reverse().map((s) => ({
+          amount: s.amount,
+          settledAt: new Date(s.settledAt).toISOString(),
+        })),
         createdAt: new Date(updated.createdAt).toISOString(),
       },
     });

@@ -31,6 +31,37 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const SHOP_CACHE_KEY = 'kk_shop_profile_cache';
+const SHOP_QR_CACHE_KEY = 'kk_shop_qr_dataurl';
+
+function cacheQrImageLocally(url?: string | null) {
+  if (typeof window === 'undefined' || !url) return;
+  // Cache inside Service Worker media cache (production) AND compact DataURL in localStorage for guaranteed offline QR display
+  if ('caches' in window) {
+    caches
+      .open('kiranakhata-media-v1')
+      .then((cache) => cache.add(url).catch(() => {}))
+      .catch(() => {});
+  }
+  fetch(url, { mode: 'cors' })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((blob) => {
+      if (!blob || blob.size > 450 * 1024) return;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          try {
+            window.localStorage.setItem(SHOP_QR_CACHE_KEY, reader.result);
+          } catch {
+            // ignore storage quota
+          }
+        }
+      };
+      reader.readAsDataURL(blob);
+    })
+    .catch(() => {});
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [shop, setShop] = useState<ShopProfile | null>(null);
@@ -55,10 +86,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async (): Promise<ShopProfile | null> => {
-    // If completely offline, exit loading immediately so shopkeeper can add offline items
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setLoadingAuth(false);
+    const restoreCachedShop = (): ShopProfile | null => {
+      if (typeof window === 'undefined') return null;
+      try {
+        const raw = window.localStorage.getItem(SHOP_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as { shop?: ShopProfile; billing?: PublicBillingInfo };
+        if (parsed?.shop) {
+          const cachedQr = window.localStorage.getItem(SHOP_QR_CACHE_KEY);
+          setShop(
+            cachedQr ? { ...parsed.shop, qrCodeUrl: parsed.shop.qrCodeUrl || cachedQr } : parsed.shop
+          );
+          if (parsed.billing) setBilling(parsed.billing);
+          setLangState(parsed.shop.preferredLanguage || 'en');
+          return parsed.shop;
+        }
+      } catch {
+        // ignore invalid cache
+      }
       return null;
+    };
+
+    // If completely offline, hydrate cached shop + QR immediately so ledger & My QR work offline
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const cached = restoreCachedShop();
+      setLoadingAuth(false);
+      return cached;
     }
 
     const controller = new AbortController();
@@ -72,6 +125,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (res.status === 401) {
           setShop(null);
           setBilling(null);
+          if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(SHOP_CACHE_KEY);
+            window.localStorage.removeItem(SHOP_QR_CACHE_KEY);
+          }
         }
         return null;
       }
@@ -81,6 +138,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLangState(data.shop.preferredLanguage || 'en');
         if (typeof window !== 'undefined') {
           window.localStorage.setItem('kk_lang', data.shop.preferredLanguage || 'en');
+          window.localStorage.setItem(
+            SHOP_CACHE_KEY,
+            JSON.stringify({ shop: data.shop, billing: data.billing || null })
+          );
+        }
+        if (data.shop.qrCodeUrl) {
+          cacheQrImageLocally(data.shop.qrCodeUrl);
+        } else if (typeof window !== 'undefined') {
+          window.localStorage.removeItem(SHOP_QR_CACHE_KEY);
         }
       }
       if (data?.billing) {
@@ -88,7 +154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return data?.shop || null;
     } catch {
-      return null;
+      return restoreCachedShop();
     } finally {
       window.clearTimeout(timeoutId);
       setLoadingAuth(false);
@@ -152,6 +218,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setShop(null);
     setBilling(null);
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(SHOP_CACHE_KEY);
+      window.localStorage.removeItem(SHOP_QR_CACHE_KEY);
+    }
     router.push('/login');
     router.refresh();
   }, [router]);

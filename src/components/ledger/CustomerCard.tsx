@@ -76,9 +76,9 @@ export function CustomerCard({
               </span>
               <span>{formatDateShort(customer.lastUpdatedAt, language)}</span>
             </div>
-            {isPaid && customer.deleteAt && (
+            {isPaid && customer.lastSettledAt && (
               <p className="text-[11px] font-medium text-emerald-700">
-                {t.autoDeleteNote(formatDateShort(customer.deleteAt, language))}
+                Settled on {formatDateShort(customer.lastSettledAt, language)}
               </p>
             )}
           </div>

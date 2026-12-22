@@ -1,4 +1,4 @@
-# KiranaKhata — Project Pitch & Interview Story (`v1.1.0`)
+# KiranaKhata — Project Pitch & Interview Story (`v1.2.0`)
 
 Use this file to adapt LinkedIn posts, resume bullets, and 60-second / 2-minute SDE interview answers. Update it whenever a major feature, architecture decision, or edge case changes on a version bump.
 
@@ -39,6 +39,9 @@ Use this file to adapt LinkedIn posts, resume bullets, and 60-second / 2-minute 
 - **Duplicate Phone During Offline Customer Sync:** If a shopkeeper adds an existing customer's phone while offline, the server detects the conflict during `X-Offline-Sync: 1` and attaches the queued credit item to the existing customer document idempotently.
 - **Zero-Stray Cloudinary Lifecycle & Offline Media Cache:** Customer avatars (`kirana_khata/customer_profiles`), shop photos (`kirana_khata/shop_photos`), and shop payment QRs (`kirana_khata/shop_qr_codes`) are compressed client-side, automatically destroyed on Cloudinary whenever replaced/removed/deleted, and cached in a dedicated `kiranakhata-media-v1` Service Worker cache for offline viewing.
 - **Dynamic Client-Side UPI QR & Zero-Friction Customer Portal:** Subscription QR codes generate locally via `qrcode` directly from MongoDB `AdminConfig` (never hardcoded amounts), while customers check balances passwordlessly using only their mobile number with cached reopening, multi-shop selection, shop QR gallery download, and clean logout switching.
+- **Dual Single / Bulk Quick-List with Zero-Cost Local Catalog:** 100 generic kirana items (8 categories, everyday spoken Telugu/Hindi/English + transliteration aliases, emoji icons) run completely in-memory with zero API calls while typing, capped top-6 autocomplete, and `localStorage` memory for custom items & last-used prices.
+- **`$slice: -5` Settlement Proof vs. TTL Line-Item Cleanup Trade-off:** Instead of deleting the entire `Customer` document on ₹0 balance (losing proof), `Customer.settlementHistory` stays permanently capped at the last 5 settlements while only settled `Transaction` line items auto-expire via MongoDB sparse TTL after 30 days.
+- **Grouped `tag`-Based Anti-Spam Web Push (₹0 VAPID):** Uses standard `web-push` in Next.js API routes + Service Worker (no separate server). Multiple item additions replace a single grouped notification (`tag: "kirana-items-<customerId>"`, `renotify: false`), full payments fire one instant receipt push, and reminders enforce a 3-day cooldown.
 
 ---
 

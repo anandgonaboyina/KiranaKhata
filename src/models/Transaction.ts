@@ -16,6 +16,7 @@ export interface ITransaction extends Document {
   paidAt: Date | null;
   settledByTxId: Types.ObjectId | null;
   settledItemId: Types.ObjectId | null;
+  deleteAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,6 +98,10 @@ const TransactionSchema = new Schema<ITransaction>(
       ref: 'Transaction',
       default: null,
     },
+    deleteAt: {
+      type: Date,
+      default: undefined,
+    },
   },
   {
     timestamps: true,
@@ -105,6 +110,7 @@ const TransactionSchema = new Schema<ITransaction>(
 );
 
 TransactionSchema.index({ customerId: 1, date: -1 });
+TransactionSchema.index({ deleteAt: 1 }, { expireAfterSeconds: 0, sparse: true });
 
 export const Transaction: Model<ITransaction> =
   mongoose.models.Transaction ||

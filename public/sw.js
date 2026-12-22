@@ -1,5 +1,21 @@
-const STATIC_CACHE = 'kiranakhata-static-v2';
+const STATIC_CACHE = 'kiranakhata-static-v3';
 const MEDIA_CACHE = 'kiranakhata-media-v1';
+
+const IS_LOCALHOST =
+  self.location.hostname === 'localhost' ||
+  self.location.hostname === '127.0.0.1';
+
+if (IS_LOCALHOST) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (event) => {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then(() => self.registration.unregister())
+    );
+  });
+}
 const STATIC_ASSETS = [
   '/',
   '/dashboard',
@@ -38,6 +54,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (IS_LOCALHOST) return;
   const { request } = event;
   if (request.method !== 'GET') return;
 
@@ -100,5 +117,47 @@ self.addEventListener('fetch', (event) => {
           })
           .catch(() => new Response('', { status: 503 }))
     )
+  );
+});
+
+// Lightweight ₹0 Web Push handler (grouped tag replacement prevents spam)
+self.addEventListener('push', (event) => {
+  let data = { title: 'KiranaKhata', body: 'New ledger update', url: '/dashboard' };
+  try {
+    if (event.data) {
+      data = { ...data, ...event.data.json() };
+    }
+  } catch {
+    // fallback defaults
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'KiranaKhata', {
+      body: data.body || '',
+      icon: '/icons/icon-192.svg',
+      badge: '/icons/icon-192.svg',
+      tag: data.tag || 'kiranakhata-alert',
+      renotify: Boolean(data.renotify),
+      data: { url: data.url || '/dashboard' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/dashboard';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });

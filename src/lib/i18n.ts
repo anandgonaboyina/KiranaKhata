@@ -1,5 +1,6 @@
-import type { Language, TransactionRecord } from '@/types';
+import type { Language, SettlementHistoryEntry, TransactionRecord } from '@/types';
 import { formatDateWithWeekday, formatINR } from '@/lib/utils';
+import { translateItemNameForLanguage } from '@/lib/items-catalog';
 
 export const LANGUAGES: { code: Language; label: string; nativeLabel: string; shortLabel: string }[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', shortLabel: 'EN' },
@@ -620,26 +621,62 @@ export function getDictionary(lang: Language = 'en'): Dictionary {
   return DICTIONARIES[lang] || en;
 }
 
+function formatSettlementProofLine(
+  lang: Language,
+  entry: SettlementHistoryEntry | null | undefined
+): string {
+  if (!entry) return '';
+  const dt = new Date(entry.settledAt);
+  if (Number.isNaN(dt.getTime())) return '';
+  const locale = lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+  const when = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(dt);
+  if (lang === 'te') return `చివరి పూర్తి చెల్లింపు: ${formatINR(entry.amount)} (${when})`;
+  if (lang === 'hi') return `पिछला पूरा भुगतान: ${formatINR(entry.amount)} (${when})`;
+  return `Last Full Paid: ${formatINR(entry.amount)} on ${when}`;
+}
+
 export function buildWhatsAppBillMessage(params: {
   lang: Language;
   shopName: string;
   customerName: string;
   totalPending: number;
   transactions: TransactionRecord[];
+  lastSettledAt?: string | null;
+  lastSettlement?: SettlementHistoryEntry | null;
 }): string {
   const t = getDictionary(params.lang);
-  const items = params.transactions
+  const cutoffMs = params.lastSettledAt ? new Date(params.lastSettledAt).getTime() : 0;
+
+  // Strictly include ONLY entries added AFTER Customer.lastSettledAt
+  const activeCycle = params.transactions.filter((tx) => {
+    if (!cutoffMs) return true;
+    const txMs = new Date(tx.createdAt || tx.date).getTime();
+    return Number.isNaN(txMs) || txMs > cutoffMs;
+  });
+
+  const items = activeCycle
     .slice(0, 25)
     .map((tx) => {
       const sign = tx.type === 'payment' ? '−' : '+';
       const dateStr = formatDateWithWeekday(tx.date, params.lang);
+      const displayName =
+        tx.type === 'item'
+          ? translateItemNameForLanguage(tx.itemName, params.lang)
+          : tx.itemName;
       const qtyTag =
         tx.type === 'item' && tx.quantity && tx.quantity !== 1
           ? ` (${tx.quantity}×${formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})`
           : '';
-      return `• ${dateStr} | ${tx.itemName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
+      return `• ${dateStr} | ${displayName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
     })
     .join('\n');
+
+  const proofLine = formatSettlementProofLine(params.lang, params.lastSettlement);
 
   return [
     `*${t.waBillHeader}* — ${params.shopName}`,
@@ -647,6 +684,7 @@ export function buildWhatsAppBillMessage(params: {
     t.waBillGreeting(params.customerName, params.shopName),
     items ? `\n${items}\n` : '',
     `*${t.waTotalPending}: ${formatINR(params.totalPending)}*`,
+    proofLine || '',
     '',
     t.waBillFooter,
   ]
@@ -660,28 +698,102 @@ export function buildSmsBillMessage(params: {
   customerName: string;
   totalPending: number;
   transactions: TransactionRecord[];
+  lastSettledAt?: string | null;
+  lastSettlement?: SettlementHistoryEntry | null;
 }): string {
   const t = getDictionary(params.lang);
   const plainGreeting = t.waBillGreeting(params.customerName, params.shopName).replace(/\*/g, '');
-  const recent = params.transactions
+  const cutoffMs = params.lastSettledAt ? new Date(params.lastSettledAt).getTime() : 0;
+
+  const activeCycle = params.transactions.filter((tx) => {
+    if (!cutoffMs) return true;
+    const txMs = new Date(tx.createdAt || tx.date).getTime();
+    return Number.isNaN(txMs) || txMs > cutoffMs;
+  });
+
+  const recent = activeCycle
     .slice(0, 6)
     .map((tx) => {
       const sign = tx.type === 'payment' ? '-' : '+';
+      const displayName =
+        tx.type === 'item'
+          ? translateItemNameForLanguage(tx.itemName, params.lang)
+          : tx.itemName;
       const qtyTag =
         tx.type === 'item' && tx.quantity && tx.quantity !== 1
           ? ` (${tx.quantity}x${formatINR(tx.unitPrice ?? tx.amount / tx.quantity)})`
           : '';
-      return `${formatDateWithWeekday(tx.date, params.lang)} ${tx.itemName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
+      return `${formatDateWithWeekday(tx.date, params.lang)} ${displayName}${qtyTag}: ${sign}${formatINR(tx.amount)}`;
     })
     .join(', ');
+
+  const proofLine = formatSettlementProofLine(params.lang, params.lastSettlement);
 
   return [
     `${t.waBillHeader} - ${params.shopName}`,
     plainGreeting,
     recent ? `Items: ${recent}` : '',
     `${t.waTotalPending}: ${formatINR(params.totalPending)}`,
+    proofLine || '',
     t.waBillFooter,
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+export function buildQuickListMessage(params: {
+  lang: Language;
+  shopName: string;
+  customerName: string;
+  items: { itemName: string; quantity: number; unitPrice: number; amount: number }[];
+  previousPending: number;
+  newGrandTotal: number;
+  plain?: boolean;
+}): string {
+  const { lang, shopName, customerName, items, previousPending, newGrandTotal, plain = false } =
+    params;
+  const listTotal = Math.round(items.reduce((acc, i) => acc + i.amount, 0) * 100) / 100;
+  const b = (s: string) => (plain ? s : `*${s}*`);
+
+  const lines = items.map((i) => {
+    const name = translateItemNameForLanguage(i.itemName, lang);
+    const qtyTag = i.quantity !== 1 ? ` (${i.quantity}×${formatINR(i.unitPrice)})` : '';
+    return `• ${name}${qtyTag}: ${formatINR(i.amount)}`;
+  });
+
+  if (lang === 'te') {
+    return [
+      `${b('కొత్త సరుకుల జాబితా')} — ${shopName}`,
+      `నమస్కారం ${customerName},`,
+      '',
+      ...lines,
+      '',
+      `ఈ జాబితా మొత్తం: ${formatINR(listTotal)}`,
+      `పాత బాకీ: ${formatINR(previousPending)}`,
+      `${b(`కొత్త మొత్తం బాకీ: ${formatINR(newGrandTotal)}`)}`,
+    ].join('\n');
+  }
+  if (lang === 'hi') {
+    return [
+      `${b('नए सामान की सूची')} — ${shopName}`,
+      `नमस्ते ${customerName},`,
+      '',
+      ...lines,
+      '',
+      `इस सूची का कुल: ${formatINR(listTotal)}`,
+      `पिछला बकाया: ${formatINR(previousPending)}`,
+      `${b(`नया कुल बकाया: ${formatINR(newGrandTotal)}`)}`,
+    ].join('\n');
+  }
+
+  return [
+    `${b('New Items Added')} — ${shopName}`,
+    `Namaste ${customerName},`,
+    '',
+    ...lines,
+    '',
+    `This List Total: ${formatINR(listTotal)}`,
+    `Previous Pending: ${formatINR(previousPending)}`,
+    `${b(`New Grand Total: ${formatINR(newGrandTotal)}`)}`,
+  ].join('\n');
 }

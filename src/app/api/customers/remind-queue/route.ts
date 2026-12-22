@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
     const transactions = await Transaction.find({
       shopId,
       customerId: { $in: customerIds },
+      deleteAt: { $exists: false },
     })
       .sort({ date: -1, createdAt: -1 })
       .limit(2000);
@@ -28,38 +29,51 @@ export async function GET(req: NextRequest) {
     for (const tx of transactions) {
       const key = String(tx.customerId);
       const list = txByCustomer.get(key) || [];
-      if (list.length < 20) {
+      if (list.length < 25) {
         list.push(tx);
         txByCustomer.set(key, list);
       }
     }
 
     return NextResponse.json({
-      queue: pendingCustomers.map((c) => ({
-        customer: {
-          id: String(c._id),
-          shopId: String(c.shopId),
-          name: c.name,
-          phone: c.phone,
-          photoUrl: c.photoUrl || null,
-          totalPending: c.totalPending,
-          lastUpdatedAt: new Date(c.lastUpdatedAt).toISOString(),
-          status: c.status,
-          deleteAt: c.deleteAt ? new Date(c.deleteAt).toISOString() : null,
-          createdAt: new Date(c.createdAt).toISOString(),
-        },
-        transactions: (txByCustomer.get(String(c._id)) || []).map((tx) => ({
-          id: String(tx._id),
-          shopId: String(tx.shopId),
-          customerId: String(tx.customerId),
-          clientTxId: tx.clientTxId,
-          type: tx.type,
-          itemName: tx.itemName,
-          amount: tx.amount,
-          date: new Date(tx.date).toISOString(),
-          createdAt: new Date(tx.createdAt).toISOString(),
-        })),
-      })),
+      queue: pendingCustomers.map((c) => {
+        const cutoffMs = c.lastSettledAt ? new Date(c.lastSettledAt).getTime() : 0;
+        const activeTxs = (txByCustomer.get(String(c._id)) || []).filter((tx) => {
+          if (!cutoffMs) return true;
+          return new Date(tx.createdAt).getTime() > cutoffMs;
+        });
+        return {
+          customer: {
+            id: String(c._id),
+            shopId: String(c.shopId),
+            name: c.name,
+            phone: c.phone,
+            photoUrl: c.photoUrl || null,
+            totalPending: c.totalPending,
+            lastUpdatedAt: new Date(c.lastUpdatedAt).toISOString(),
+            status: c.status,
+            lastSettledAt: c.lastSettledAt ? new Date(c.lastSettledAt).toISOString() : null,
+            settlementHistory: (c.settlementHistory || []).slice(-5).reverse().map((s) => ({
+              amount: s.amount,
+              settledAt: new Date(s.settledAt).toISOString(),
+            })),
+            createdAt: new Date(c.createdAt).toISOString(),
+          },
+          transactions: activeTxs.map((tx) => ({
+            id: String(tx._id),
+            shopId: String(tx.shopId),
+            customerId: String(tx.customerId),
+            clientTxId: tx.clientTxId,
+            type: tx.type,
+            itemName: tx.itemName,
+            quantity: tx.quantity ?? 1,
+            unitPrice: tx.unitPrice ?? undefined,
+            amount: tx.amount,
+            date: new Date(tx.date).toISOString(),
+            createdAt: new Date(tx.createdAt).toISOString(),
+          })),
+        };
+      }),
     });
   } catch (err) {
     console.error('[customers/remind-queue GET]', err);

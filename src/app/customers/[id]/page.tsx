@@ -5,12 +5,15 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  Bell,
   CheckCircle2,
+  History,
   MessageCircle,
   MessageSquare,
   Pencil,
   Phone,
   Plus,
+  ShoppingBasket,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -30,6 +33,7 @@ import {
 } from '@/lib/utils';
 import { TransactionRow } from '@/components/ledger/TransactionRow';
 import { AddEntryModal } from '@/components/modals/AddEntryModal';
+import { QuickListModal } from '@/components/modals/QuickListModal';
 import { EditCustomerModal } from '@/components/modals/EditCustomerModal';
 import { ConfirmModal } from '@/components/modals/ConfirmModal';
 import { Button } from '@/components/ui/Button';
@@ -58,6 +62,8 @@ export default function CustomerDetailPage() {
   const [notFoundErr, setNotFoundErr] = useState(false);
 
   const [entryModalOpen, setEntryModalOpen] = useState(false);
+  const [quickListOpen, setQuickListOpen] = useState(false);
+  const [sendingPush, setSendingPush] = useState(false);
   const [entryMode, setEntryMode] = useState<TransactionType>('item');
   const [editingTx, setEditingTx] = useState<TransactionRecord | null>(null);
 
@@ -69,13 +75,92 @@ export default function CustomerDetailPage() {
 
   const [markPaidOpen, setMarkPaidOpen] = useState(false);
   const [markingPaid, setMarkingPaid] = useState(false);
+  const [markItemTarget, setMarkItemTarget] = useState<TransactionRecord | null>(null);
   const [markingItemId, setMarkingItemId] = useState<string | null>(null);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
 
   const [toast, setToast] = useState('');
 
+  const quickListBtnLabel =
+    language === 'te'
+      ? 'సరుకుల పట్టిక'
+      : language === 'hi'
+        ? 'सामान सूची'
+        : language === 'ta'
+          ? 'பொருட்கள் பட்டியல்'
+          : language === 'kn'
+            ? 'ಸಾಮಾನು ಪಟ್ಟಿ'
+            : language === 'mr'
+              ? 'सामान यादी'
+              : language === 'bn'
+                ? 'জিনিসের তালিকা'
+                : language === 'gu'
+                  ? 'સામાન યાદી'
+                  : 'Quick List';
+  const shortListLabel =
+    language === 'te'
+      ? 'పట్టిక'
+      : language === 'hi'
+        ? 'सूची'
+        : language === 'ta'
+          ? 'பட்டியல்'
+          : language === 'kn'
+            ? 'ಪಟ್ಟಿ'
+            : language === 'mr'
+              ? 'यादी'
+              : language === 'bn'
+                ? 'তালিকা'
+                : language === 'gu'
+                  ? 'યાદી'
+                  : 'List';
+  const shortItemLabel =
+    language === 'te' ? 'సరుకు' : language === 'hi' ? 'सामान' : 'Item';
+  const shortPaidLabel =
+    language === 'te' ? 'చెల్లించారు' : language === 'hi' ? 'चुकता' : 'Paid';
+  const alertBtnLabel =
+    language === 'te' ? 'అలర్ట్' : language === 'hi' ? 'अलर्ट' : 'Alert';
+  const deleteCustLabel =
+    language === 'te'
+      ? 'కస్టమర్ తొలగించు'
+      : language === 'hi'
+        ? 'ग्राहक हटाएँ'
+        : 'Delete Customer';
+  const settlementProofTitle = (n: number) =>
+    language === 'te'
+      ? `పూర్తి చెల్లింపు రుజువు (చివరి ${n})`
+      : language === 'hi'
+        ? `पूरे भुगतान का सबूत (पिछले ${n})`
+        : `Full Settlement Proof (Last ${n})`;
+
+  const detailCacheKey = customerId ? `kk_customer_detail_${customerId}` : '';
+
+  // Hydrate cached customer detail immediately so offline tapping a customer still works!
+  useEffect(() => {
+    if (!detailCacheKey) return;
+    try {
+      const raw = window.localStorage.getItem(detailCacheKey);
+      if (raw) {
+        const cached = JSON.parse(raw) as {
+          customer?: CustomerSummary;
+          transactions?: TransactionRecord[];
+        };
+        if (cached?.customer) {
+          setCustomer(cached.customer);
+          setTransactions(Array.isArray(cached.transactions) ? cached.transactions : []);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // ignore invalid cache
+    }
+  }, [detailCacheKey]);
+
   const loadDetail = useCallback(async () => {
     if (!customerId) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch(`/api/customers/${customerId}`, { cache: 'no-store' });
       if (res.status === 404 || res.status === 400) {
@@ -84,14 +169,23 @@ export default function CustomerDetailPage() {
       }
       if (!res.ok) return;
       const data = await res.json();
+      const txList = Array.isArray(data.transactions) ? data.transactions : [];
       setCustomer(data.customer);
-      setTransactions(Array.isArray(data.transactions) ? data.transactions : []);
+      setTransactions(txList);
+      try {
+        window.localStorage.setItem(
+          detailCacheKey,
+          JSON.stringify({ customer: data.customer, transactions: txList })
+        );
+      } catch {
+        // ignore storage quota
+      }
     } catch {
-      // Offline fallback keeps currently loaded state
+      // Offline fallback keeps cached snapshot
     } finally {
       setLoading(false);
     }
-  }, [customerId]);
+  }, [customerId, detailCacheKey]);
 
   useEffect(() => {
     loadDetail();
@@ -139,6 +233,8 @@ export default function CustomerDetailPage() {
       customerName: customer.name,
       totalPending: displayPending,
       transactions: [...queuedForThisCustomer, ...transactions],
+      lastSettledAt: customer.lastSettledAt,
+      lastSettlement: customer.settlementHistory?.[0] || null,
     });
     window.open(buildWhatsAppLink(customer.phone, msg), '_blank', 'noopener,noreferrer');
   };
@@ -151,8 +247,33 @@ export default function CustomerDetailPage() {
       customerName: customer.name,
       totalPending: displayPending,
       transactions: [...queuedForThisCustomer, ...transactions],
+      lastSettledAt: customer.lastSettledAt,
+      lastSettlement: customer.settlementHistory?.[0] || null,
     });
     window.location.href = buildSmsLink(customer.phone, msg);
+  };
+
+  const handleSendGentlePush = async () => {
+    if (!customer) return;
+    if (!isOnline || !navigator.onLine) {
+      showOfflinePaymentBlocked();
+      return;
+    }
+    setSendingPush(true);
+    try {
+      const res = await fetch(`/api/customers/${customer.id}/remind-push`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast(data?.error || 'Could not send alert.');
+        window.setTimeout(() => setToast(''), 3500);
+        return;
+      }
+      showCloudSaved('Reminder alert sent');
+    } finally {
+      setSendingPush(false);
+    }
   };
 
   const handleStartPayment = () => {
@@ -230,14 +351,24 @@ export default function CustomerDetailPage() {
     }
   };
 
-  const handleMarkItemPaid = async (tx: TransactionRecord) => {
+  const handleRequestMarkItemPaid = (tx: TransactionRecord) => {
     if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       showOfflinePaymentBlocked();
       return;
     }
-    setMarkingItemId(tx.id);
+    setMarkItemTarget(tx);
+  };
+
+  const handleConfirmMarkItemPaid = async () => {
+    if (!markItemTarget) return;
+    if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      setMarkItemTarget(null);
+      showOfflinePaymentBlocked();
+      return;
+    }
+    setMarkingItemId(markItemTarget.id);
     try {
-      const res = await fetch(`/api/transactions/${tx.id}/mark-paid`, {
+      const res = await fetch(`/api/transactions/${markItemTarget.id}/mark-paid`, {
         method: 'POST',
       });
       if (!res.ok) {
@@ -246,9 +377,11 @@ export default function CustomerDetailPage() {
         window.setTimeout(() => setToast(''), 3000);
         return;
       }
+      setMarkItemTarget(null);
       showCloudSaved(t.savedToCloud);
       await loadDetail();
     } catch {
+      setMarkItemTarget(null);
       showOfflinePaymentBlocked();
     } finally {
       setMarkingItemId(null);
@@ -415,19 +548,43 @@ export default function CustomerDetailPage() {
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setEditingTx(null);
-                    setEntryMode('item');
-                    setEntryModalOpen(true);
-                  }}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t.addItem}
-                </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setEditingTx(null);
+                      setEntryMode('item');
+                      setEntryModalOpen(true);
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t.addItem}
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setQuickListOpen(true)}
+                  >
+                    <ShoppingBasket className="h-4 w-4 text-emerald-700" />
+                    {quickListBtnLabel}
+                  </Button>
+
+                  {customer.totalPending > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={sendingPush}
+                      onClick={handleSendGentlePush}
+                      title="Send gentle push reminder (3-day cooldown)"
+                    >
+                      <Bell className="h-4 w-4 text-slate-600" />
+                      {alertBtnLabel}
+                    </Button>
+                  )}
+                </div>
 
                 <button
                   type="button"
@@ -435,10 +592,33 @@ export default function CustomerDetailPage() {
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-red-600 hover:bg-red-50 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete Customer
+                  {deleteCustLabel}
                 </button>
               </div>
             </section>
+
+            {/* Permanent Last 5 Settlement Proof */}
+            {customer.settlementHistory && customer.settlementHistory.length > 0 && (
+              <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-emerald-900">
+                  <History className="h-3.5 w-3.5" />
+                  <span>{settlementProofTitle(customer.settlementHistory.length)}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {customer.settlementHistory.map((s, idx) => (
+                    <span
+                      key={`${s.settledAt}_${idx}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-900"
+                    >
+                      <span className="tabular-nums">{formatINR(s.amount)}</span>
+                      <span className="text-[10px] font-medium text-slate-500">
+                        {formatDateShort(s.settledAt, language)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {toast && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
@@ -474,7 +654,7 @@ export default function CustomerDetailPage() {
                     tx={tx}
                     language={language}
                     markingPaid={markingItemId === tx.id}
-                    onMarkPaid={handleMarkItemPaid}
+                    onMarkPaid={handleRequestMarkItemPaid}
                     onEdit={(target) => {
                       if (!isOnline || !navigator.onLine) {
                         showOfflinePaymentBlocked();
@@ -498,8 +678,9 @@ export default function CustomerDetailPage() {
 
             {/* Mobile sticky bottom action */}
             <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 pt-2.5 pb-safe sm:hidden">
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <Button
+                  size="sm"
                   variant="secondary"
                   onClick={() => {
                     setEditingTx(null);
@@ -508,14 +689,23 @@ export default function CustomerDetailPage() {
                   }}
                 >
                   <Plus className="h-4 w-4" />
-                  {t.addItem}
+                  {shortItemLabel}
                 </Button>
                 <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setQuickListOpen(true)}
+                >
+                  <ShoppingBasket className="h-4 w-4 text-emerald-700" />
+                  {shortListLabel}
+                </Button>
+                <Button
+                  size="sm"
                   onClick={handleStartMarkPaid}
                   disabled={customer.totalPending <= 0}
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  {t.markPaidFull}
+                  {shortPaidLabel}
                 </Button>
               </div>
             </div>
@@ -523,6 +713,7 @@ export default function CustomerDetailPage() {
             <AddEntryModal
               open={entryModalOpen}
               mode={entryMode}
+              shopId={shop?.id}
               customerId={customer.id}
               customerName={customer.name}
               editingTx={editingTx}
@@ -542,6 +733,53 @@ export default function CustomerDetailPage() {
               }}
               onCloudSaved={(msg) => showCloudSaved(msg)}
               onOfflinePaymentBlocked={showOfflinePaymentBlocked}
+            />
+
+            <QuickListModal
+              open={quickListOpen}
+              shopId={shop?.id}
+              shopName={shop?.shopName || 'KiranaKhata'}
+              customerId={customer.id}
+              customerName={customer.name}
+              customerPhone={customer.phone}
+              previousPending={displayPending}
+              language={language}
+              isOnline={isOnline}
+              onClose={() => setQuickListOpen(false)}
+              onSaved={(wasOffline) => {
+                if (wasOffline) {
+                  setToast(t.savedLocallyOffline);
+                  window.setTimeout(() => setToast(''), 3000);
+                } else {
+                  loadDetail();
+                }
+              }}
+              onCloudSaved={(msg) => showCloudSaved(msg)}
+            />
+
+            <ConfirmModal
+              open={Boolean(markItemTarget)}
+              title={
+                language === 'te'
+                  ? 'ఈ సరుకు చెల్లించినట్లు నమోదు చేయాలా?'
+                  : language === 'hi'
+                    ? 'क्या यह सामान चुकता करें?'
+                    : 'Mark This Item Paid?'
+              }
+              body={
+                markItemTarget
+                  ? language === 'te'
+                    ? `"${markItemTarget.itemName}" (${formatINR(markItemTarget.amount)}) ను చెల్లించినట్లు నమోదు చేయాలా?`
+                    : language === 'hi'
+                      ? `क्या "${markItemTarget.itemName}" (${formatINR(markItemTarget.amount)}) का भुगतान दर्ज करना चाहते हैं?`
+                      : `Record payment of ${formatINR(markItemTarget.amount)} for "${markItemTarget.itemName}"?`
+                  : ''
+              }
+              confirmLabel={t.markItemPaid}
+              cancelLabel={t.cancel}
+              loading={Boolean(markItemTarget && markingItemId === markItemTarget.id)}
+              onConfirm={handleConfirmMarkItemPaid}
+              onCancel={() => setMarkItemTarget(null)}
             />
 
             <ConfirmModal

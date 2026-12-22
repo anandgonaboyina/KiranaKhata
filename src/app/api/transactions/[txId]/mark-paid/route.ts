@@ -3,8 +3,12 @@ import { Types } from 'mongoose';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireShopGuard } from '@/lib/api-guards';
 import { Transaction } from '@/models/Transaction';
-import { recalculateCustomerBalance } from '@/lib/ledger-service';
+import {
+  recalculateCustomerBalance,
+  recalculateCustomerBalanceWithMeta,
+} from '@/lib/ledger-service';
 import { getWeekdayName } from '@/lib/utils';
+import { sendCustomerSettlementPush } from '@/lib/web-push';
 
 export async function POST(
   req: NextRequest,
@@ -36,7 +40,6 @@ export async function POST(
               id: String(freshCustomer._id),
               totalPending: freshCustomer.totalPending,
               status: freshCustomer.status,
-              deleteAt: freshCustomer.deleteAt ? new Date(freshCustomer.deleteAt).toISOString() : null,
             }
           : null,
       });
@@ -62,7 +65,18 @@ export async function POST(
     itemTx.settledByTxId = paymentTx._id;
     await itemTx.save();
 
-    const updatedCustomer = await recalculateCustomerBalance(itemTx.customerId, shopId);
+    const { customer: updatedCustomer, justSettledAmount } =
+      await recalculateCustomerBalanceWithMeta(itemTx.customerId, shopId);
+
+    if (updatedCustomer && justSettledAmount && justSettledAmount > 0) {
+      void sendCustomerSettlementPush({
+        customerId: String(updatedCustomer._id),
+        shopName: guard.ctx.shop.shopName,
+        customerPhone: updatedCustomer.phone,
+        settledAmount: justSettledAmount,
+        language: guard.ctx.shop.preferredLanguage || 'en',
+      });
+    }
 
     return NextResponse.json({
       success: true,
@@ -71,7 +85,16 @@ export async function POST(
             id: String(updatedCustomer._id),
             totalPending: updatedCustomer.totalPending,
             status: updatedCustomer.status,
-            deleteAt: updatedCustomer.deleteAt ? new Date(updatedCustomer.deleteAt).toISOString() : null,
+            lastSettledAt: updatedCustomer.lastSettledAt
+              ? new Date(updatedCustomer.lastSettledAt).toISOString()
+              : null,
+            settlementHistory: (updatedCustomer.settlementHistory || [])
+              .slice(-5)
+              .reverse()
+              .map((s) => ({
+                amount: s.amount,
+                settledAt: new Date(s.settledAt).toISOString(),
+              })),
           }
         : null,
     });

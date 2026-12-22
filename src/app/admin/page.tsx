@@ -14,6 +14,7 @@ import {
 import { AppShell } from '@/components/layout/AppShell';
 import { useApp } from '@/components/layout/AppProvider';
 import { AdminShopPeekModal } from '@/components/modals/AdminShopPeekModal';
+import { ConfirmModal } from '@/components/modals/ConfirmModal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -34,6 +35,7 @@ export default function AdminPage() {
   const [busyShopId, setBusyShopId] = useState<string | null>(null);
   const [customDaysMap, setCustomDaysMap] = useState<Record<string, string>>({});
   const [peekShop, setPeekShop] = useState<{ id: string; name: string } | null>(null);
+  const [expireTarget, setExpireTarget] = useState<AdminShopRow | null>(null);
 
   // Config form
   const [adminPhone, setAdminPhone] = useState('');
@@ -495,7 +497,7 @@ export default function AdminPage() {
                         size="sm"
                         variant="danger"
                         disabled={busy}
-                        onClick={() => runShopAction(s.id, { action: 'expire' })}
+                        onClick={() => setExpireTarget(s)}
                       >
                         <Ban className="h-4 w-4" />
                         Expire
@@ -513,6 +515,26 @@ export default function AdminPage() {
         shopId={peekShop?.id || null}
         shopName={peekShop?.name || ''}
         onClose={() => setPeekShop(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(expireTarget)}
+        title="Expire Shop Plan?"
+        body={
+          expireTarget
+            ? `Block ledger access for "${expireTarget.shopName}" immediately until they renew? Their offline items will still sync safely.`
+            : ''
+        }
+        confirmLabel="Expire Now"
+        cancelLabel="Cancel"
+        danger
+        loading={Boolean(expireTarget && busyShopId === expireTarget.id)}
+        onConfirm={async () => {
+          if (!expireTarget) return;
+          await runShopAction(expireTarget.id, { action: 'expire' });
+          setExpireTarget(null);
+        }}
+        onCancel={() => setExpireTarget(null)}
       />
     </AppShell>
   );

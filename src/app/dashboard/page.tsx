@@ -34,7 +34,33 @@ export default function DashboardPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
+  const cacheKey = shop?.id ? `kk_customers_cache_${shop.id}` : 'kk_customers_cache_default';
+
+  // Immediately hydrate cached customer list so offline ALWAYS shows customers
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          customers?: CustomerSummary[];
+          summary?: { totalPending: number; pendingCount: number; totalCount: number };
+        };
+        if (Array.isArray(parsed?.customers) && parsed.customers.length > 0) {
+          setCustomers(parsed.customers);
+          if (parsed.summary) setSummary(parsed.summary);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // ignore invalid cache
+    }
+  }, [cacheKey]);
+
   const loadCustomers = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setLoading(false);
+      return;
+    }
     try {
       const qs = new URLSearchParams();
       if (debouncedQuery) qs.set('q', debouncedQuery);
@@ -45,14 +71,26 @@ export default function DashboardPage() {
         return;
       }
       const data = await res.json();
-      setCustomers(Array.isArray(data?.customers) ? data.customers : []);
+      const list = Array.isArray(data?.customers) ? data.customers : [];
+      setCustomers(list);
       if (data?.summary) setSummary(data.summary);
+      // Save full unfiltered list locally for instant offline access
+      if (!debouncedQuery && statusFilter === 'all') {
+        try {
+          window.localStorage.setItem(
+            cacheKey,
+            JSON.stringify({ customers: list, summary: data?.summary })
+          );
+        } catch {
+          // ignore storage quota
+        }
+      }
     } catch {
-      // Keep last loaded view when offline
+      // Keep cached loaded view when offline
     } finally {
       setLoading(false);
     }
-  }, [debouncedQuery, statusFilter]);
+  }, [debouncedQuery, statusFilter, cacheKey]);
 
   useEffect(() => {
     if (shop?.isExpired && shop.role !== 'admin') {
@@ -111,11 +149,31 @@ export default function DashboardPage() {
     window.setTimeout(() => setToast(''), 2800);
   };
 
+  const visibleCustomers = useMemo(() => {
+    const q = debouncedQuery.toLowerCase();
+    const digits = debouncedQuery.replace(/\D/g, '').replace(/^91/, '');
+    return customers.filter((c) => {
+      if (statusFilter === 'pending' && c.totalPending <= 0) return false;
+      if (statusFilter === 'paid' && c.totalPending > 0) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (digits.length > 0 && c.phone.includes(digits))
+      );
+    });
+  }, [customers, debouncedQuery, statusFilter]);
+
   const combinedTotalPending = Math.round((summary.totalPending + offlineTotal) * 100) / 100;
 
   return (
     <AppShell>
       <div className="space-y-5 pb-20 sm:pb-6">
+        {!isOnline && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900">
+            Showing saved customers offline. Any items you add will sync automatically when internet returns.
+          </div>
+        )}
+
         {/* Top summary cards */}
         <section className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
@@ -236,7 +294,7 @@ export default function DashboardPage() {
               <Skeleton className="h-20 w-full" />
               <Skeleton className="h-20 w-full" />
             </div>
-          ) : customers.length === 0 && offlineNewCustomers.length === 0 ? (
+          ) : visibleCustomers.length === 0 && offlineNewCustomers.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
               <p className="text-base font-bold text-slate-800">
                 {debouncedQuery ? t.noMatches : t.noCustomersYet}
@@ -255,7 +313,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {customers.map((customer) => {
+              {visibleCustomers.map((customer) => {
                 const offlineMeta = offlineByCustomer.get(customer.id);
                 return (
                   <CustomerCard

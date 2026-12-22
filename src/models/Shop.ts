@@ -8,6 +8,15 @@ export interface IPaymentHistoryItem {
   notedBy: string;
 }
 
+export interface IPushSubscriptionSubdoc {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  createdAt: Date;
+}
+
 export interface IShop extends Document {
   email: string;
   phone?: string;
@@ -26,6 +35,8 @@ export interface IShop extends Document {
   lastPaidAt: Date | null;
   lastPaidAmount: number | null;
   paymentHistory: IPaymentHistoryItem[];
+  pushSubscriptions: IPushSubscriptionSubdoc[];
+  lastExpiryPushAt?: Date | null;
   otpHash?: string;
   otpExpiresAt?: Date | null;
   otpAttempts: number;
@@ -41,6 +52,18 @@ const PaymentHistorySchema = new Schema<IPaymentHistoryItem>(
     amount: { type: Number, required: true, min: 0 },
     daysAdded: { type: Number, required: true, min: 1 },
     notedBy: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
+const PushSubscriptionSchema = new Schema<IPushSubscriptionSubdoc>(
+  {
+    endpoint: { type: String, required: true, trim: true },
+    keys: {
+      p256dh: { type: String, required: true },
+      auth: { type: String, required: true },
+    },
+    createdAt: { type: Date, default: Date.now },
   },
   { _id: false }
 );
@@ -126,6 +149,14 @@ const ShopSchema = new Schema<IShop>(
     paymentHistory: {
       type: [PaymentHistorySchema],
       default: [],
+    },
+    pushSubscriptions: {
+      type: [PushSubscriptionSchema],
+      default: [],
+    },
+    lastExpiryPushAt: {
+      type: Date,
+      default: null,
     },
     otpHash: {
       type: String,
